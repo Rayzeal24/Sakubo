@@ -365,6 +365,7 @@ $('#redit').onclick=()=>go({view:'edit',kind:'ch',book:V.book,ch:V.ch,from:'read
 /* ---------- bourse ---------- */
 const EUR=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
 const eur=n=>EUR.format(n||0);
+const share=(v,t)=>{const p=t?v/t*100:0;if(p>0&&p<0.01)return '< 0,01 %';const d=p<1?2:1;return new Intl.NumberFormat('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}).format(p)+' %'};
 const pct=n=>(n>0?'+':'')+new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(n)+' %';
 const num=s=>{const v=parseFloat(String(s).replace(/\s/g,'').replace(',','.'));return isFinite(v)?v:NaN};
 const fmtIn=n=>n===undefined||n===null||n===''?'':String(n).replace('.',',');
@@ -382,7 +383,7 @@ function donut(id,items,def,title){
   const segs=items.map((x,i)=>{const f=x.v/tot,a0=a,a1=a+Math.min(f,.99999)*2*Math.PI;a=a0+f*2*Math.PI;const L=a1-a0>Math.PI?1:0,mid=(a0+a1)/2;
     x.dx=(Math.cos(mid)*9).toFixed(1);x.dy=(Math.sin(mid)*9).toFixed(1);
     return `<path class="seg" data-seg="${i}" d="M${pt(R1,a0)} A${R1} ${R1} 0 ${L} 1 ${pt(R1,a1)} L${pt(R0,a1)} A${R0} ${R0} 0 ${L} 0 ${pt(R0,a0)}Z" fill="${x.c}" stroke="#1c2463" stroke-width="3" stroke-linejoin="round"/>`}).join('');
-  return `<div class="dn" data-dn="${id}">${title?`<h2 class="h2">${title}</h2>`:''}<div class="dwrap"><svg viewBox="-6 -6 232 232" role="img" aria-label="Répartition"><circle cx="${cx}" cy="${cy+5}" r="${R1}" fill="#1c246333"/>${segs}<circle cx="${cx}" cy="${cy}" r="${R0-1}" fill="var(--bg)"/></svg><div class="dc">${centerHTML(def)}</div></div><div class="lg">${items.map((x,i)=>`<button data-seg="${i}" style="--sc:${x.c}" aria-pressed="false"><i style="background:${x.c}"></i><span class="ln">${esc(x.name)}</span><span class="lp">${Math.round(x.v/tot*100)} %</span></button>`).join('')}</div></div>`;
+  return `<div class="dn" data-dn="${id}">${title?`<h2 class="h2">${title}</h2>`:''}<div class="dwrap"><svg viewBox="-6 -6 232 232" role="img" aria-label="Répartition"><circle cx="${cx}" cy="${cy+5}" r="${R1}" fill="#1c246333"/>${segs}<circle cx="${cx}" cy="${cy}" r="${R0-1}" fill="var(--bg)"/></svg><div class="dc">${centerHTML(def)}</div></div><div class="lg">${items.map((x,i)=>`<button data-seg="${i}" style="--sc:${x.c}" aria-pressed="false"><i style="background:${x.c}"></i><span class="ln">${esc(x.name)}</span><span class="lp">${share(x.v,tot)}</span></button>`).join('')}</div></div>`;
 }
 function centerHTML(c){return `<small>${esc(c.label)}</small><b>${c.value}</b>${c.sub?`<em class="${c.cls||''}">${c.sub}</em>`:''}`}
 function selSeg(root,i){
@@ -390,7 +391,7 @@ function selSeg(root,i){
   root.querySelectorAll('path.seg').forEach(p=>{const k=+p.dataset.seg,x=d.items[k];p.style.transform=k===d.sel?`translate(${x.dx}px,${x.dy}px)`:''});
   root.querySelectorAll('.lg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.seg===d.sel));
   const x=d.items[d.sel];
-  root.querySelector('.dc').innerHTML=centerHTML(x?{label:x.name,value:eur(x.v),sub:x.inv?`${x.pv>=0?'+':''}${eur(x.pv)}<br>${pct(x.inv?x.pv/x.inv*100:0)}`:`${Math.round(x.v/d.tot*100)} % du total`,cls:x.inv?(x.pv>=0?'up':'down'):''}:d.def);
+  root.querySelector('.dc').innerHTML=centerHTML(x?{label:x.name,value:eur(x.v),sub:x.inv?`${x.pv>=0?'+':''}${eur(x.pv)}<br>${pct(x.inv?x.pv/x.inv*100:0)}`:`${share(x.v,d.tot)} du total`,cls:x.inv?(x.pv>=0?'up':'down'):''}:d.def);
 }
 const initials=s=>String(s).replace(/[^\p{L}\p{N} ]/gu,'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'•';
 function rBourse(){
