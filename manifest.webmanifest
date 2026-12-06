@@ -1,7 +1,7 @@
 {
   "name": "Sakubo",
   "short_name": "Sakubo",
-  "description": "Tes carnets d'écriture : chapitres, personnages et lieux reliés par des liens.",
+  "description": "Toutes tes applis au même endroit : ton livre, ta bourse, tes tests.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

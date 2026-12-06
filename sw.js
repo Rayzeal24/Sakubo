@@ -1,5 +1,5 @@
 // Sakubo : garde l'appli disponible hors connexion.
-const CACHE = 'sakubo-v1';
+const CACHE = 'sakubo-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
