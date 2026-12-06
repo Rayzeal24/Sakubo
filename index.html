@@ -235,6 +235,11 @@ button.stat{cursor:pointer;border-style:dashed}button.stat span::after{content:"
 </main>
 
 <style>
+.msearch{position:relative;margin-bottom:18px}
+.msearch input{width:100%;min-height:54px;border:3px solid var(--edge);border-radius:999px;padding:0 48px 0 50px;font:700 17px "Zen Maru Gothic",sans-serif;background:var(--bg);box-shadow:4px 4px 0 var(--saku);outline:none}
+.msearch input:focus{box-shadow:4px 4px 0 #6b5fd6}
+.msearch svg{position:absolute;left:18px;top:50%;width:22px;height:22px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.msearch button{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:0;background:var(--panel);cursor:pointer;font-weight:900;color:var(--muted)}
 .mstat{background:#6b5fd6;color:#fff;border:3px solid var(--edge);border-radius:22px;padding:16px 20px;margin-bottom:22px;box-shadow:6px 6px 0 var(--saku);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .mstat b{font:800 clamp(34px,8vw,44px)/1 "Shippori Mincho",serif}.mstat span{font-weight:700;opacity:.9}
 .cnt{position:absolute;top:8px;right:8px;min-width:38px;height:38px;padding:0 8px;border-radius:999px;background:#ffd34d;color:#1c2463;border:3px solid #1c2463;display:grid;place-items:center;font:900 16px "Zen Maru Gothic",sans-serif;box-shadow:2px 2px 0 #1c2463}
@@ -411,17 +416,27 @@ const tomes=n=>n+' tome'+(n>1?'s':'');
 const mTotal=()=>(S.mangas||[]).reduce((s,m)=>s+(m.count||0),0);
 const MCOL=['#e8383d','#2b8cf0','#6b5fd6','#2f9e6b','#e0a92c','#e0528a'];
 function mCover(m,showName){return `<span class="cover" style="--c:${m.color}">${m.cover?`<img src="${m.cover}" alt="">`:(showName?`<span class="ct">${esc(m.name)}</span>`:'')}<span class="cnt">${m.count||0}</span></span>`}
+let mq='';
 function rMangas(){
-  const ms=[...(S.mangas||[])].sort((a,b)=>a.name.localeCompare(b.name,'fr'));
-  if(!ms.length){$('#mangas').innerHTML=`<div class="empty">${pic('mangas-vide','vide')}<h2>Aucun manga</h2><p>Ajoute les mangas que tu possèdes et combien de tomes tu as.</p><button class="btn pri big" data-newmanga style="width:100%">Ajouter un manga</button></div>`;return}
+  const ms=S.mangas||[];
+  if(!ms.length){mq='';$('#mangas').innerHTML=`<div class="empty">${pic('mangas-vide','vide')}<h2>Aucun manga</h2><p>Ajoute les mangas que tu possèdes et combien de tomes tu as.</p><button class="btn pri big" data-newmanga style="width:100%">Ajouter un manga</button></div>`;return}
   const n=mTotal();
-  $('#mangas').innerHTML=`<div class="mstat"><b>${n}</b><span>${n>1?'tomes':'tome'} dans ${ms.length} série${ms.length>1?'s':''}</span></div><div class="shelf">${ms.map(m=>`<button class="book" data-manga="${esc(m.id)}">${mCover(m,true)}<b>${esc(m.name)}</b><small>${tomes(m.count||0)}</small></button>`).join('')}<button class="book add" data-newmanga><span class="cover"><span><span class="plus">+</span>Ajouter un manga</span></span></button></div>`;
+  $('#mangas').innerHTML=`<div class="msearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="msearch" type="text" enterkeyhint="search" placeholder="Rechercher un manga" aria-label="Rechercher un manga" autocomplete="off" value="${esc(mq)}"><button id="mqclear" aria-label="Effacer la recherche"${mq?'':' hidden'}>✕</button></div><div class="mstat"><b>${n}</b><span>${n>1?'tomes':'tome'} dans ${ms.length} série${ms.length>1?'s':''}</span></div><div id="mshelf"></div>`;
+  rShelf();
+  $('#msearch').oninput=e=>{mq=e.target.value;$('#mqclear').hidden=!mq;rShelf()};
+  $('#mqclear').onclick=()=>{mq='';$('#msearch').value='';$('#mqclear').hidden=true;rShelf();$('#msearch').focus()};
+}
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function rShelf(){
+  const q=norm(mq);
+  const ms=[...(S.mangas||[])].filter(m=>!q||norm(m.name).includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+  $('#mshelf').innerHTML=ms.length?`<div class="shelf">${ms.map(m=>`<button class="book" data-manga="${esc(m.id)}">${mCover(m,true)}<b>${esc(m.name)}</b><small>${tomes(m.count||0)}</small></button>`).join('')}${q?'':`<button class="book add" data-newmanga><span class="cover"><span><span class="plus">+</span>Ajouter un manga</span></span></button>`}</div>`:`<div class="empty" style="padding-top:20px"><h2>Aucun résultat</h2><p>Tu n’as pas encore « ${esc(mq.trim())} » dans ta collection.</p><button class="btn pri" data-newmanga>Ajouter ce manga</button></div>`;
 }
 let mDraft='';
 function rManga(){
   const m=(S.mangas||[]).find(x=>x.id===V.manga);
   $('#mtitle').textContent=m?'Modifier':'Nouveau manga';
-  $('#mname').value=m?m.name:'';$('#mcount').value=m?m.count:1;mDraft=m?m.cover:'';
+  $('#mname').value=m?m.name:(mq.trim()||'');$('#mcount').value=m?m.count:1;mDraft=m?m.cover:'';
   $('#mdel').hidden=!m;showMCover();
 }
 function showMCover(){const m=(S.mangas||[]).find(x=>x.id===V.manga)||{color:MCOL[(S.mangas||[]).length%MCOL.length]};$('#mprev').outerHTML=mCover({...m,name:$('#mname').value,count:parseInt($('#mcount').value)||0,cover:mDraft},false).replace('<span class="cover"','<span class="cover" id="mprev"');$('#mclear').hidden=!mDraft}
