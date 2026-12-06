@@ -171,12 +171,32 @@ button.stat{cursor:pointer;border-style:dashed}button.stat span::after{content:"
 .lg .lp{font-weight:800;white-space:nowrap}
 .dn h2{grid-column:1/-1;justify-self:start;margin:0}
 .badge{width:40px;height:40px;border-radius:50%;border:3px solid var(--edge);display:grid;place-items:center;color:#fff;font:900 15px "Zen Maru Gothic",sans-serif;text-shadow:0 1px 0 #1c2463;grid-row:span 2;align-self:center}
-.lines button{grid-template-columns:auto minmax(0,1fr) auto!important}
+.lines button[data-line]{grid-template-columns:auto minmax(0,1fr) auto!important}
+.lhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.lhead .btn{min-height:40px}
+.lines li{display:flex;align-items:stretch}.lines li>button[data-line]{flex:1;min-width:0}
+.rf{flex:none;width:50px;padding:0;border:0;border-bottom:2px dashed var(--line);background:none;cursor:pointer;display:grid;place-items:center;color:var(--muted)}
+.rf span{width:36px;height:36px;border-radius:50%;border:2px solid var(--edge);display:grid;place-items:center;font-size:18px;color:var(--ink);background:var(--bg)}
+.rf.spin span{animation:rot 1s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
+.fresh{color:var(--muted);font-size:12px}.fresh.today{color:light-dark(#1f8a4c,#6fe39b)}
+.kbox{border:3px dashed var(--edge);border-radius:20px;padding:16px;margin-bottom:22px;background:var(--panel)}
+.kbox h2{margin:0 0 4px;font:800 19px "Shippori Mincho",serif}.kbox p{margin:0 0 12px;color:var(--muted);font-size:14px}
+.kbox .krow{display:flex;gap:8px}.kbox .krow .inp{margin:0;font:600 15px "Zen Maru Gothic",sans-serif;flex:1}
+.kline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:22px;font-size:14px;color:var(--muted);font-weight:700}
+.kline .link{padding:6px 0}
+.chart{border:3px solid var(--edge);border-radius:22px;padding:14px 14px 10px;margin-bottom:18px;box-shadow:6px 6px 0 var(--c,#2f9e6b);background:var(--bg)}
+.chart .ch{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.chart .ch b{display:block;font:800 26px "Shippori Mincho",serif;white-space:nowrap}
+.chart .ch small{color:var(--muted);font-weight:700}
+.cv{position:relative;height:190px;margin:10px 0 8px;touch-action:pan-y}
+.cv svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cv .tip{position:absolute;top:0;transform:translateX(-50%);background:var(--ai);color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap;pointer-events:none}
+.rng{display:flex;gap:6px;flex-wrap:wrap}.rng button{border:2px solid var(--line);background:var(--bg);border-radius:999px;padding:2px 12px;min-height:34px;font-weight:700;cursor:pointer}
+.rng button[aria-pressed=true]{background:var(--ai);border-color:var(--ai);color:#fff}
 .alloc{display:flex;height:14px;border-radius:999px;overflow:hidden;border:2px solid var(--edge);margin:4px 0 6px}
 .alloc i{display:block;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin-bottom:18px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
 .lines{list-style:none;margin:0 0 18px;padding:0;border-top:2px dashed var(--line)}
-.lines button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;text-align:left;border:0;border-bottom:2px dashed var(--line);background:none;padding:12px 4px;cursor:pointer}
+.lines button[data-line]{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;text-align:left;border:0;border-bottom:2px dashed var(--line);background:none;padding:12px 4px;cursor:pointer}
 .lines .nm{font:700 17px "Shippori Mincho",serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lines .vl{font-weight:800;text-align:right;white-space:nowrap}
 .lines .sub{color:var(--muted);font-size:13px}.lines .pv{text-align:right;font-size:14px}
 .h2{font:800 22px "Shippori Mincho",serif;margin:8px 0 10px}
@@ -185,26 +205,28 @@ button.stat{cursor:pointer;border-style:dashed}button.stat span::after{content:"
 </style>
 <main class="wrap" id="v-bourse" hidden>
  <div class="tot"><span>Valeur totale de tes comptes</span><b id="tval"></b><span class="pv" id="tpv"></span></div>
+ <div id="keybox"></div>
  <div id="tdonut"></div>
  <div class="grid" id="accs"></div>
- <p class="note">Les cours ne bougent pas tout seuls : mets-les à jour en touchant une ligne.</p>
+ <p class="note" id="bnote"></p>
 </main>
 <main class="wrap" id="v-compte" hidden>
  <div class="abn" id="abn"></div>
  <div class="stats" id="stats"></div>
  <div id="allocw"></div>
- <h2 class="h2">Mes lignes</h2>
+ <div class="lhead"><h2 class="h2">Mes lignes</h2><button class="btn" id="refall">↻ Tout actualiser</button></div>
  <ul class="lines" id="lines"></ul>
  <button class="btn pri big" id="addline" style="width:100%">+ Ajouter une ligne</button>
 </main>
 <main class="wrap" id="v-line" hidden>
+ <div id="lchart"></div>
  <h1 id="ltitle"></h1>
  <div id="lform">
   <label class="field" for="lname">Nom</label><input class="inp" id="lname" maxlength="80" placeholder="Amundi MSCI World">
   <label class="field" for="lqty">Quantité</label><input class="inp num" id="lqty" inputmode="decimal" placeholder="10">
   <label class="field" for="lpru">Prix moyen d'achat (PRU), en €</label><input class="inp num" id="lpru" inputmode="decimal" placeholder="25,40">
-  <label class="field" for="lprice">Cours actuel, en €</label><input class="inp num" id="lprice" inputmode="decimal" placeholder="27,10">
-  <p class="hint" id="lupd"></p>
+  <label class="field" for="lisin">Code ISIN</label><input class="inp num" id="lisin" maxlength="12" autocapitalize="characters" placeholder="FR0013412020" style="text-transform:uppercase">
+  <p class="hint">Sert seulement à récupérer le cours. Tu le trouves dans l’appli de ta banque, sur la fiche du titre (12 caractères, commence souvent par FR, LU ou IE).</p>
  </div>
  <div id="cform">
   <label class="field" for="lcash">Espèces disponibles sur le compte, en €</label><input class="inp num" id="lcash" inputmode="decimal" placeholder="0">
@@ -395,6 +417,9 @@ function selSeg(root,i){
 }
 const initials=s=>String(s).replace(/[^\p{L}\p{N} ]/gu,'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'•';
 function rBourse(){
+  const k=S.eodKey;
+  $('#keybox').innerHTML=k?`<div class="kline"><span>Cours EODHD · ${callsToday()} / 20 appels aujourd’hui</span><button class="link" id="kchange">Changer la clé</button></div>`:`<div class="kbox"><h2>Cours automatiques</h2><p>Colle ta clé API EODHD (gratuite) pour récupérer les cours. Elle reste uniquement sur ce téléphone.</p><div class="krow"><input class="inp" id="kinp" autocomplete="off" spellcheck="false" placeholder="Ta clé API"><button class="btn pri" id="ksave">OK</button></div></div>`;
+  $('#bnote').textContent=k?'Touche ↻ sur une ligne pour mettre à jour son cours (1 appel).':'Sans clé, les cours restent ceux que tu as saisis.';
   const t=totals();$('#tval').textContent=eur(t.value);
   $('#tpv').className='pv '+(t.pv>=0?'up':'down');$('#tpv').textContent=t.inv?`${t.pv>=0?'+':''}${eur(t.pv)} (${pct(t.pc)}) de plus-value`:'Ajoute tes lignes dans chaque compte';
   $('#tdonut').innerHTML=donut('tot',ACCS.map(a=>{const x=accTot(a.id);return{name:a.name,v:x.value,c:a.c,inv:x.inv,pv:x.pv}}).filter(x=>x.v>0),{label:'Total',value:eur(t.value),sub:t.inv?`${t.pv>=0?'+':''}${eur(t.pv)}`:'',cls:t.pv>=0?'up':'down'},'Répartition');
@@ -411,38 +436,122 @@ function rCompte(){
   if(acc.cash>0)items.push({name:'Espèces',v:acc.cash,c:'#c9cdea'});
   $('#allocw').innerHTML=donut('acc',items,{label:'Valeur du compte',value:eur(t.value),sub:t.inv?`${t.pv>=0?'+':''}${eur(t.pv)}<br>${pct(t.pc)}`:'',cls:t.pv>=0?'up':'down'},'Répartition');
   $('#allocw').querySelector('.dn')?.style.setProperty('--c',a.c);
-  $('#lines').innerHTML=ls.length?ls.map((l,i)=>{const v=l.qty*l.price,inv=l.qty*l.pru,pv=v-inv;return `<li><button data-line="${esc(l.id)}"><span class="badge" style="background:${PAL[i%PAL.length]}">${esc(initials(l.name))}</span><span class="nm">${esc(l.name)}</span><span class="vl">${eur(v)}</span><span class="sub">${fmtIn(l.qty)} × ${eur(l.price)} · PRU ${eur(l.pru)}</span>${pvHTML(pv,inv?pv/inv*100:0)}</button></li>`}).join(''):'<li class="note" style="text-align:left;padding:14px 4px">Aucune ligne pour l’instant. Ajoute ton premier placement.</li>';
+  $('#lines').innerHTML=ls.length?ls.map((l,i)=>{const v=l.qty*l.price,inv=l.qty*l.pru,pv=v-inv;return `<li><button data-line="${esc(l.id)}"><span class="badge" style="background:${PAL[i%PAL.length]}">${esc(initials(l.name))}</span><span class="nm">${esc(l.name)}</span><span class="vl">${eur(v)}</span><span class="sub">${fmtIn(l.qty)} × ${eur(l.price)} · PRU ${eur(l.pru)}<br><span class="fresh${l.pdate===today()?' today':''}">${freshTxt(l)}</span></span>${pvHTML(pv,inv?pv/inv*100:0)}</button><button class="rf${busy[l.id]?' spin':''}" data-refresh="${esc(l.id)}" aria-label="Actualiser ${esc(l.name)}"><span>↻</span></button></li>`}).join(''):'<li class="note" style="text-align:left;padding:14px 4px">Aucune ligne pour l’instant. Ajoute ton premier placement.</li>';
 }
 function rLine(){
   const acc=B()[V.acc],isCash=V.line==='cash',l=acc.lines.find(x=>x.id===V.line);
-  $('#lform').hidden=isCash;$('#cform').hidden=!isCash;$('#ldel').hidden=isCash||!l;
+  $('#lform').hidden=isCash;$('#cform').hidden=!isCash;if(isCash)$('#lchart').innerHTML='';$('#ldel').hidden=isCash||!l;
   $('#ltitle').textContent=isCash?'Espèces':l?'Modifier la ligne':'Nouvelle ligne';
   if(isCash){$('#lcash').value=acc.cash?fmtIn(acc.cash):'';return}
-  $('#lname').value=l?l.name:'';$('#lqty').value=l?fmtIn(l.qty):'';$('#lpru').value=l?fmtIn(l.pru):'';$('#lprice').value=l?fmtIn(l.price):'';
-  $('#lupd').textContent=l&&l.updated?'Cours mis à jour le '+new Date(l.updated).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+'.':'';
+  $('#lname').value=l?l.name:'';$('#lqty').value=l?fmtIn(l.qty):'';$('#lpru').value=l?fmtIn(l.pru):'';$('#lisin').value=l?l.isin||'':'';
+  $('#lchart').innerHTML=l?chartHTML(l):'';if(l)drawChart(l);
 }
 $('#addline').onclick=()=>go({view:'line',acc:V.acc,line:null});
 $('#lcancel').onclick=()=>history.back();
 $('#lsave').onclick=()=>{
   const acc=B()[V.acc];
   if(V.line==='cash'){const c=$('#lcash').value.trim()===''?0:num($('#lcash').value);if(isNaN(c)){toast('Montant non valide.');return}acc.cash=c;saveNow();history.back();return}
-  const name=$('#lname').value.trim(),qty=num($('#lqty').value),pru=num($('#lpru').value);let price=$('#lprice').value.trim()===''?pru:num($('#lprice').value);
+  const name=$('#lname').value.trim(),qty=num($('#lqty').value),pru=num($('#lpru').value),isin=$('#lisin').value.trim().toUpperCase().replace(/\s/g,'');
   if(!name){toast('Donne un nom à la ligne.');$('#lname').focus();return}
   if(!(qty>0)){toast('Indique une quantité.');$('#lqty').focus();return}
   if(!(pru>=0)){toast('Indique le prix moyen d’achat.');$('#lpru').focus();return}
-  if(isNaN(price)){toast('Cours non valide.');$('#lprice').focus();return}
+  if(isin&&!/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(isin)){toast('Cet ISIN ne semble pas valide (12 caractères).');$('#lisin').focus();return}
   let l=acc.lines.find(x=>x.id===V.line);
-  if(l){if(l.price!==price)l.updated=Date.now();Object.assign(l,{name,qty,pru,price})}else acc.lines.push({id:mkid('l'),name,qty,pru,price,updated:Date.now()});
+  if(l){if(l.isin!==isin){l.sym='';l.hist=[]}Object.assign(l,{name,qty,pru,isin})}else acc.lines.push({id:mkid('l'),name,qty,pru,isin,price:pru,pdate:'',sym:'',hist:[]});
   saveNow();history.back();toast(l?'Ligne enregistrée.':'Ligne ajoutée.');
 };
 let ldArm=0;
 $('#ldel').onclick=()=>{if(Date.now()-ldArm>4000){ldArm=Date.now();toast('Touche encore pour confirmer la suppression.');return}const acc=B()[V.acc];acc.lines=acc.lines.filter(x=>x.id!==V.line);saveNow();history.back();toast('Ligne supprimée.')};
+
+/* ---------- cours EODHD (avec cache) ---------- */
+const busy={};
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const fd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const dshort=s=>fd(s).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+function freshTxt(l){if(!l.isin)return 'Pas d’ISIN : cours saisi à la main';if(!l.pdate)return 'Pas encore actualisé';return 'Cours du '+dshort(l.pdate)}
+function callsToday(){const c=S.calls;return c&&c.d===today()?c.n:0}
+function countCall(){S.calls={d:today(),n:callsToday()+1}}
+async function api(path){
+  if(callsToday()>=20)throw new Error('quota');
+  countCall();save();
+  let r;try{r=await fetch('https://eodhd.com/api/'+path+(path.includes('?')?'&':'?')+'api_token='+encodeURIComponent(S.eodKey)+'&fmt=json')}catch(e){throw new Error('reseau')}
+  if(r.status===401||r.status===403)throw new Error('cle');
+  if(r.status===402||r.status===429)throw new Error('quota');
+  if(r.status===404)throw new Error('introuvable');
+  if(!r.ok)throw new Error('serveur');
+  return r.json();
+}
+const ERR={quota:'Plus d’appels disponibles aujourd’hui (20 par jour).',reseau:'Impossible de joindre EODHD (pas de réseau, ou accès refusé depuis l’appli).',cle:'La clé API est refusée : vérifie-la.',introuvable:'Titre introuvable chez EODHD : vérifie l’ISIN.',serveur:'EODHD ne répond pas correctement, réessaie plus tard.'};
+async function refreshLine(acc,id,quiet){
+  const l=B()[acc].lines.find(x=>x.id===id);if(!l||busy[id])return false;
+  if(!S.eodKey){toast('Ajoute d’abord ta clé API dans Bourse.');return false}
+  if(!l.isin){toast(`Ajoute l’ISIN de ${l.name} pour récupérer son cours.`);return false}
+  if(l.fetched===today()&&l.sym&&(l.hist||[]).length){if(!quiet)toast(`${l.name} est déjà à jour aujourd’hui (cours du ${dshort(l.pdate)}).`);return false}
+  busy[id]=true;render();
+  try{
+    if(!l.sym){
+      const res=await api('search/'+encodeURIComponent(l.isin));
+      if(!Array.isArray(res)||!res.length)throw new Error('introuvable');
+      const pick=res.find(x=>x.Exchange==='PA')||res.find(x=>x.isPrimary&&x.Currency==='EUR')||res.find(x=>x.Currency==='EUR')||res[0];
+      l.sym=pick.Code+'.'+pick.Exchange;
+      if(pick.previousClose>0&&pick.previousCloseDate){l.price=+pick.previousClose;l.pdate=pick.previousCloseDate}
+    }
+    const hist=l.hist||[];
+    const last=hist.length?hist[hist.length-1][0]:null;
+    let from;if(last){const d=fd(last);d.setDate(d.getDate()+1);from=ymd(d)}else{const d=new Date();d.setFullYear(d.getFullYear()-1);from=ymd(d)}
+    if(from<=today()&&callsToday()<20){
+      const rows=await api('eod/'+encodeURIComponent(l.sym)+'?from='+from+'&to='+today());
+      if(Array.isArray(rows))rows.forEach(r=>{if(r&&r.date&&r.close>0&&(!last||r.date>last))hist.push([r.date,+r.close])});
+      l.hist=hist.slice(-400);
+      if(l.hist.length){const z=l.hist[l.hist.length-1];if(!l.pdate||z[0]>=l.pdate){l.price=z[1];l.pdate=z[0]}}
+    }
+    l.fetched=today();saveNow();if(!quiet)toast(`${l.name} : ${eur(l.price)} (cours du ${dshort(l.pdate)}).`);return true;
+  }catch(e){toast(ERR[e.message]||'Actualisation impossible.');return false}
+  finally{busy[id]=false;render()}
+}
+$('#refall').onclick=async()=>{
+  const acc=V.acc,ls=B()[acc].lines.filter(l=>l.isin&&l.fetched!==today());
+  if(!ls.length){toast('Toutes tes lignes avec ISIN sont déjà à jour aujourd’hui.');return}
+  let ok=0;for(const l of ls){if(callsToday()>=20)break;if(await refreshLine(acc,l.id,true))ok++}
+  toast(`${ok} ligne${ok>1?'s':''} actualisée${ok>1?'s':''}.`);
+};
+/* courbe */
+let RANGE=365;
+function chartHTML(l){
+  const h=l.hist||[];
+  const pv=l.qty*(l.price-l.pru);
+  return `<div class="chart" style="--c:${pv>=0?'#2f9e6b':'#e8383d'}"><div class="ch"><div><small>${esc(l.name)}</small><b>${eur(l.price)}</b><span class="fresh${l.pdate===today()?' today':''}">${freshTxt(l)}</span></div><button class="btn pri${busy[l.id]?' spin':''}" data-refresh="${esc(l.id)}">↻ Actualiser</button></div>${h.length>1?`<div class="cv" id="cv"><svg id="csvg"></svg></div><div class="rng">${[[30,'1 mois'],[91,'3 mois'],[182,'6 mois'],[365,'1 an']].map(([d,t])=>`<button data-rng="${d}" aria-pressed="${RANGE===d}">${t}</button>`).join('')}</div>`:`<p class="fresh" style="margin:10px 0 0">${l.isin?'Touche Actualiser pour récupérer la courbe de l’année (2 appels la première fois, puis 1).':'Ajoute l’ISIN plus bas pour avoir la courbe.'}</p>`}</div>`;
+}
+function drawChart(l){
+  const s=$('#csvg');if(!s)return;
+  const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const cut=new Date();cut.setDate(cut.getDate()-RANGE);const cs=ymd(cut);
+  let pts=(l.hist||[]).filter(p=>p[0]>=cs);if(pts.length<2)pts=(l.hist||[]).slice(-2);
+  const vals=pts.map(p=>p[1]).concat([l.pru]);let lo=Math.min(...vals),hi=Math.max(...vals);if(hi===lo){hi+=1;lo-=1}const padv=(hi-lo)*.12;lo-=padv;hi+=padv;
+  const X=i=>i/(pts.length-1)*W,Y=v=>H-(v-lo)/(hi-lo)*H;
+  const up=pts[pts.length-1][1]>=pts[0][1],col=up?'#2f9e6b':'#e8383d';
+  const line=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
+  s.innerHTML=`<defs><linearGradient id="cg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="${line} L${W} ${H} L0 ${H}Z" fill="url(#cg)"/><line x1="0" x2="${W}" y1="${Y(l.pru)}" y2="${Y(l.pru)}" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 5"/><text x="4" y="${Y(l.pru)-6}" fill="var(--muted)" font-size="11" font-weight="700">PRU ${eur(l.pru)}</text><path d="${line}" fill="none" stroke="#1c2463" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/><path d="${line}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><g id="cdot" style="display:none"><line id="cvl" y1="0" y2="${H}" stroke="var(--muted)" stroke-width="1"/><circle id="cc" r="7" fill="${col}" stroke="#1c2463" stroke-width="3"/></g>`;
+  const cv=$('#cv');let tip=cv.querySelector('.tip');if(!tip){tip=document.createElement('div');tip.className='tip';cv.appendChild(tip)}tip.style.display='none';
+  const show=e=>{const r=s.getBoundingClientRect(),x=Math.max(0,Math.min(W,(e.clientX??(e.touches&&e.touches[0].clientX))-r.left)),i=Math.round(x/W*(pts.length-1)),p=pts[i];
+    $('#cdot').style.display='';$('#cvl').setAttribute('x1',X(i));$('#cvl').setAttribute('x2',X(i));$('#cc').setAttribute('cx',X(i));$('#cc').setAttribute('cy',Y(p[1]));
+    tip.style.display='';tip.style.left=Math.max(50,Math.min(W-50,X(i)))+'px';tip.textContent=dshort(p[0])+' · '+eur(p[1])};
+  cv.onpointerdown=cv.onpointermove=show;
+  cv.onpointerleave=()=>{$('#cdot').style.display='none';tip.style.display='none'};
+}
+const cro=new ResizeObserver(()=>{if(V.view==='line'){const l=B()[V.acc]?.lines.find(x=>x.id===V.line);if(l)drawChart(l)}});cro.observe($('#lchart'));
 
 /* ---------- clics ---------- */
 document.addEventListener('click',e=>{
   const t=e.target;
   const a=t.closest('[data-app]');if(a){const x=APPS.find(z=>z.id===a.dataset.app);if(x.ready)go({view:x.id==='livre'?'books':'bourse'});else toast(`${x.name} arrive bientôt.`);return}
   if(t.closest('[data-newbook]')){go({view:'edit',kind:'book',book:null});return}
+  const rf=t.closest('[data-refresh]');if(rf){refreshLine(V.acc,rf.dataset.refresh);return}
+  const rg=t.closest('[data-rng]');if(rg){RANGE=+rg.dataset.rng;rLine();return}
+  if(t.closest('#ksave')){const k=$('#kinp').value.trim();if(k.length<8){toast('Cette clé semble trop courte.');return}S.eodKey=k;saveNow();rBourse();toast('Clé enregistrée sur ce téléphone.');return}
+  if(t.closest('#kchange')){delete S.eodKey;saveNow();rBourse();return}
   const sg=t.closest('[data-seg]');if(sg){selSeg(sg.closest('[data-dn]'),+sg.dataset.seg);return}
   const ak=t.closest('[data-acc]');if(ak){go({view:'compte',acc:ak.dataset.acc});return}
   const ln=t.closest('[data-line]');if(ln){go({view:'line',acc:V.acc,line:ln.dataset.line});return}
