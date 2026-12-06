@@ -234,6 +234,26 @@ button.stat{cursor:pointer;border-style:dashed}button.stat span::after{content:"
  <div class="row sp"><button class="link danger" id="ldel" hidden>Supprimer cette ligne</button><span><button class="btn" id="lcancel">Annuler</button> <button class="btn pri" id="lsave">Enregistrer</button></span></div>
 </main>
 
+<style>
+.mstat{background:#6b5fd6;color:#fff;border:3px solid var(--edge);border-radius:22px;padding:16px 20px;margin-bottom:22px;box-shadow:6px 6px 0 var(--saku);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.mstat b{font:800 clamp(34px,8vw,44px)/1 "Shippori Mincho",serif}.mstat span{font-weight:700;opacity:.9}
+.cnt{position:absolute;top:8px;right:8px;min-width:38px;height:38px;padding:0 8px;border-radius:999px;background:#ffd34d;color:#1c2463;border:3px solid #1c2463;display:grid;place-items:center;font:900 16px "Zen Maru Gothic",sans-serif;box-shadow:2px 2px 0 #1c2463}
+.step{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.step button{width:58px;height:58px;border-radius:18px;border:3px solid var(--edge);background:var(--bg);font:900 28px "Zen Maru Gothic",sans-serif;cursor:pointer;box-shadow:3px 3px 0 #6b5fd6}
+.step button:active{transform:translate(2px,2px);box-shadow:none}
+.step input{width:110px;text-align:center;font:800 32px "Shippori Mincho",serif;margin:0;min-height:58px}
+.mtop{display:flex;gap:16px;align-items:center;margin-bottom:20px}.mtop .cover{width:120px;flex:none}
+</style>
+<main class="wrap" id="v-mangas" hidden><div id="mangas"></div></main>
+<main class="wrap" id="v-manga" hidden>
+ <h1 id="mtitle"></h1>
+ <div class="mtop"><span class="cover" id="mprev"></span><div><label class="btn">Choisir une image<input type="file" id="mfile" accept="image/*" hidden></label><br><button class="link" id="mclear">Enlever l'image</button></div></div>
+ <label class="field" for="mname">Nom du manga</label><input class="inp" id="mname" maxlength="80" placeholder="One Piece">
+ <span class="field">Tomes que tu possèdes</span>
+ <div class="step"><button id="mminus" aria-label="Un tome de moins">−</button><input class="inp" id="mcount" inputmode="numeric" aria-label="Nombre de tomes"><button id="mplus" aria-label="Un tome de plus">+</button></div>
+ <div class="row sp"><button class="link danger" id="mdel" hidden>Supprimer ce manga</button><span><button class="btn" id="mcancel">Annuler</button> <button class="btn pri" id="msave">Enregistrer</button></span></div>
+</main>
+
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -245,9 +265,9 @@ const COLORS=['#e0528a','#2b8cf0','#6b5fd6','#2f9e6b','#d2532f','#1c7fd1'];
 const APPS=[
  {id:'livre',name:'Livre',c:'#e0528a',ready:true,sub:'Tes livres et leurs chapitres',fb:'livre'},
  {id:'bourse',name:'Bourse',c:'#2f9e6b',ready:true,sub:'Ton PEA et ton CTO',fb:'bourse'},
- {id:'tests',name:'Tests',c:'#6b5fd6',sub:'Tes questionnaires et révisions',fb:'tests'}
+ {id:'mangas',name:'Collection manga',c:'#6b5fd6',ready:true,sub:'Les mangas que tu possèdes',fb:'manga'}
 ];
-let S={books:[],fs:18,bourse:null};
+let S={books:[],fs:18,bourse:null,mangas:[]};
 const ACCS=[{id:'pea',name:'PEA',full:'Plan d’épargne en actions',c:'#e0528a'},{id:'cto',name:'CTO',full:'Compte-titres ordinaire',c:'#2b8cf0'}];
 const PAL=['#e8383d','#2b8cf0','#2f9e6b','#e0a92c','#6b5fd6','#e0528a','#1c7fd1','#d2532f'];
 let V={view:'home'},uid=0;
@@ -271,10 +291,11 @@ function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeou
 /* ---------- dessins de secours (avant tes images ChatGPT) ---------- */
 function art(k){
   const i='g'+(++uid);
-  const P={livre:['#ffa9c9','#ffd9e8','#fff4ec','#f39bc0','#7cc96f'],bourse:['#4fc4a0','#bff0dc','#fff6dc','#7fcfae','#2f9e6b'],tests:['#5b4fcf','#a99cf2','#ffd1e6','#8b80e6','#5b4fcf'],vide:['#a6dbff','#e6f4ff','#fff4ec','#c9d8ff','#7cc96f']}[k];
+  const P={manga:['#7b6fe0','#c8bff7','#ffe0ee','#a99cf2','#6b5fd6'],livre:['#ffa9c9','#ffd9e8','#fff4ec','#f39bc0','#7cc96f'],bourse:['#4fc4a0','#bff0dc','#fff6dc','#7fcfae','#2f9e6b'],tests:['#5b4fcf','#a99cf2','#ffd1e6','#8b80e6','#5b4fcf'],vide:['#a6dbff','#e6f4ff','#fff4ec','#c9d8ff','#7cc96f']}[k];
   let d='';
   if(k==='livre'||k==='vide')d=`<path d="M160 70 L96 62 L96 140 L160 148Z" fill="#fff" stroke="#1c2463" stroke-width="3" stroke-linejoin="round"/><path d="M160 70 L224 62 L224 140 L160 148Z" fill="#fff4f8" stroke="#1c2463" stroke-width="3" stroke-linejoin="round"/><g stroke="#c9cdea" stroke-width="3" stroke-linecap="round"><path d="M108 80h40M108 92h32M108 104h38M172 78h40M172 90h30"/></g>`+(k==='vide'?`<path d="M232 50l6 -14l6 14l14 6l-14 6l-6 14l-6 -14l-14 -6Z" fill="#ffd34d" stroke="#1c2463" stroke-width="2"/>`:`<circle cx="60" cy="36" r="9" fill="#ffb7d2"/><circle cx="270" cy="120" r="8" fill="#ffb7d2"/>`);
   if(k==='bourse')d=[[70,40],[108,62],[146,52],[184,84],[222,74]].map(([x,h],n)=>`<rect x="${x}" y="${150-h}" width="24" height="${h}" rx="4" fill="${n%2?'#e8383d':'#fff'}" stroke="#1c2463" stroke-width="3"/>`).join('')+`<path d="M60 118 L120 96 L160 104 L200 68 L256 48" fill="none" stroke="#1c2463" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if(k==='manga')d=[[86,'#e8383d',92],[112,'#2b8cf0',100],[138,'#ffd34d',88],[164,'#2f9e6b',104],[190,'#e0528a',96],[216,'#fff',90]].map(([x,c,hh])=>`<rect x="${x}" y="${150-hh}" width="24" height="${hh}" rx="3" fill="${c}" stroke="#1c2463" stroke-width="3"/><rect x="${x+5}" y="${160-hh}" width="14" height="8" rx="2" fill="#ffffffaa" stroke="#1c2463" stroke-width="1.5"/>`).join('');
   if(k==='tests')d=`<g transform="translate(112 32) rotate(-4)"><rect width="96" height="116" rx="10" fill="#fff" stroke="#1c2463" stroke-width="3"/>${[30,58,86].map((y,n)=>`<rect x="14" y="${y-9}" width="18" height="18" rx="4" fill="#fff" stroke="#1c2463" stroke-width="3"/>${n<2?`<path d="M17 ${y} l5 5 l9 -11" fill="none" stroke="#e8383d" stroke-width="4" stroke-linecap="round"/>`:''}<rect x="40" y="${y-3}" width="40" height="6" rx="3" fill="#c9cdea"/>`).join('')}</g>`;
   const vb=k==='vide'?'40 0 240 180':'0 0 320 180';
   return `<svg class="pic" viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${i}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${P[0]}"/><stop offset=".65" stop-color="${P[1]}"/><stop offset="1" stop-color="${P[2]}"/></linearGradient></defs><rect width="320" height="180" fill="url(#${i})"/><circle cx="262" cy="40" r="22" fill="#fff8d8"/><path d="M0 130 Q110 104 320 124 L320 180 L0 180Z" fill="${P[3]}"/><path d="M0 156 Q160 136 320 152 L320 180 L0 180Z" fill="${P[4]}"/>${d}</svg>`;
@@ -284,7 +305,7 @@ document.addEventListener('error',e=>{const t=e.target;if(t.tagName!=='IMG'||!t.
 const pic=(file,fb,cls='pic')=>`<img class="${cls}" src="img/${file}.webp" alt="" data-fb="${fb}">`;
 
 /* ---------- navigation ---------- */
-const views=['home','books','book','edit','read','bourse','compte','line'];
+const views=['home','books','book','edit','read','bourse','compte','line','mangas','manga'];
 function go(v,push=true){V=v;if(push)history.pushState(v,'');render();window.scrollTo(0,0)}
 window.addEventListener('popstate',e=>{V=e.state||{view:'home'};render();window.scrollTo(0,0)});
 $('#back').onclick=()=>history.back();
@@ -294,13 +315,13 @@ function render(){
   $('#back').hidden=V.view==='home';
   const b=book(V.book);
   const ac=ACCS.find(a=>a.id===V.acc);
-  $('#htitle').textContent={home:'Sakubo',books:'Livre',book:b?b.title:'Livre',edit:'Livre',read:b?b.title:'Livre',bourse:'Bourse',compte:ac?ac.name:'Bourse',line:ac?ac.name:'Bourse'}[V.view];
-  ({home:rHome,books:rBooks,book:rBook,edit:rEdit,read:rRead,bourse:rBourse,compte:rCompte,line:rLine})[V.view]();
+  $('#htitle').textContent={home:'Sakubo',books:'Livre',book:b?b.title:'Livre',edit:'Livre',read:b?b.title:'Livre',bourse:'Bourse',compte:ac?ac.name:'Bourse',line:ac?ac.name:'Bourse',mangas:'Collection manga',manga:'Collection manga'}[V.view];
+  ({home:rHome,books:rBooks,book:rBook,edit:rEdit,read:rRead,bourse:rBourse,compte:rCompte,line:rLine,mangas:rMangas,manga:rManga})[V.view]();
 }
 
 /* ---------- accueil ---------- */
 function rHome(){
-  $('#apps').innerHTML=APPS.map(a=>`<button class="card" data-app="${a.id}" style="--c:${a.c}">${pic('app-'+a.id,a.fb)}<span class="cb"><h2>${esc(a.name)}${a.ready?'':'<span class="tag">Bientôt</span>'}</h2><p>${a.id==='livre'&&S.books.length?S.books.length+' livre'+(S.books.length>1?'s':''):a.id==='bourse'&&hasBourse()?eur(totals().value):esc(a.sub)}</p></span></button>`).join('');
+  $('#apps').innerHTML=APPS.map(a=>`<button class="card" data-app="${a.id}" style="--c:${a.c}">${pic('app-'+a.id,a.fb)}<span class="cb"><h2>${esc(a.name)}${a.ready?'':'<span class="tag">Bientôt</span>'}</h2><p>${a.id==='livre'&&S.books.length?S.books.length+' livre'+(S.books.length>1?'s':''):a.id==='bourse'&&hasBourse()?eur(totals().value):a.id==='mangas'&&(S.mangas||[]).length?tomes(mTotal())+' · '+(S.mangas.length)+' série'+(S.mangas.length>1?'s':''):esc(a.sub)}</p></span></button>`).join('');
 }
 
 /* ---------- livres ---------- */
@@ -342,7 +363,7 @@ function rEdit(){
   }
 }
 function showCover(){const b=book(V.book)||{title:$('#bname').value,color:COLORS[S.books.length%COLORS.length]};$('#cprev').outerHTML=coverHTML({...b,cover:draftCover},true).replace('<span class="cover"','<span class="cover" id="cprev"');$('#cclear').hidden=!draftCover}
-$('#cfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const img=new Image();img.onload=()=>{const w=Math.min(600,img.width),h=Math.round(img.height*w/img.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);draftCover=c.toDataURL('image/jpeg',.82);URL.revokeObjectURL(img.src);showCover()};img.onerror=()=>toast('Cette image ne peut pas être lue.');img.src=URL.createObjectURL(f)};
+$('#cfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)resizeImg(f,d=>{draftCover=d;showCover()})};
 $('#cclear').onclick=()=>{draftCover='';showCover()};
 $('#ecancel').onclick=()=>history.back();
 $('#esave').onclick=()=>{
@@ -384,6 +405,44 @@ $('#prev').onclick=()=>turn(-1);$('#next').onclick=()=>turn(1);
 $('#fsm').onclick=()=>{S.fs=Math.max(14,S.fs-1);save();rRead()};$('#fsp').onclick=()=>{S.fs=Math.min(26,S.fs+1);save();rRead()};
 $('#redit').onclick=()=>go({view:'edit',kind:'ch',book:V.book,ch:V.ch,from:'read'});
 
+/* ---------- collection manga ---------- */
+function resizeImg(f,cb){const img=new Image();img.onload=()=>{const w=Math.min(600,img.width),h=Math.round(img.height*w/img.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(img.src);cb(c.toDataURL('image/jpeg',.82))};img.onerror=()=>toast('Cette image ne peut pas être lue.');img.src=URL.createObjectURL(f)}
+const tomes=n=>n+' tome'+(n>1?'s':'');
+const mTotal=()=>(S.mangas||[]).reduce((s,m)=>s+(m.count||0),0);
+const MCOL=['#e8383d','#2b8cf0','#6b5fd6','#2f9e6b','#e0a92c','#e0528a'];
+function mCover(m,showName){return `<span class="cover" style="--c:${m.color}">${m.cover?`<img src="${m.cover}" alt="">`:(showName?`<span class="ct">${esc(m.name)}</span>`:'')}<span class="cnt">${m.count||0}</span></span>`}
+function rMangas(){
+  const ms=[...(S.mangas||[])].sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+  if(!ms.length){$('#mangas').innerHTML=`<div class="empty">${pic('mangas-vide','vide')}<h2>Aucun manga</h2><p>Ajoute les mangas que tu possèdes et combien de tomes tu as.</p><button class="btn pri big" data-newmanga style="width:100%">Ajouter un manga</button></div>`;return}
+  const n=mTotal();
+  $('#mangas').innerHTML=`<div class="mstat"><b>${n}</b><span>${n>1?'tomes':'tome'} dans ${ms.length} série${ms.length>1?'s':''}</span></div><div class="shelf">${ms.map(m=>`<button class="book" data-manga="${esc(m.id)}">${mCover(m,true)}<b>${esc(m.name)}</b><small>${tomes(m.count||0)}</small></button>`).join('')}<button class="book add" data-newmanga><span class="cover"><span><span class="plus">+</span>Ajouter un manga</span></span></button></div>`;
+}
+let mDraft='';
+function rManga(){
+  const m=(S.mangas||[]).find(x=>x.id===V.manga);
+  $('#mtitle').textContent=m?'Modifier':'Nouveau manga';
+  $('#mname').value=m?m.name:'';$('#mcount').value=m?m.count:1;mDraft=m?m.cover:'';
+  $('#mdel').hidden=!m;showMCover();
+}
+function showMCover(){const m=(S.mangas||[]).find(x=>x.id===V.manga)||{color:MCOL[(S.mangas||[]).length%MCOL.length]};$('#mprev').outerHTML=mCover({...m,name:$('#mname').value,count:parseInt($('#mcount').value)||0,cover:mDraft},false).replace('<span class="cover"','<span class="cover" id="mprev"');$('#mclear').hidden=!mDraft}
+$('#mfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)resizeImg(f,d=>{mDraft=d;showMCover()})};
+$('#mclear').onclick=()=>{mDraft='';showMCover()};
+const setCount=d=>{const v=Math.max(0,Math.min(9999,(parseInt($('#mcount').value)||0)+d));$('#mcount').value=v;showMCover()};
+$('#mminus').onclick=()=>setCount(-1);$('#mplus').onclick=()=>setCount(1);
+$('#mcount').oninput=()=>showMCover();
+$('#mcancel').onclick=()=>history.back();
+$('#msave').onclick=()=>{
+  const name=$('#mname').value.trim(),count=parseInt($('#mcount').value);
+  if(!name){toast('Indique le nom du manga.');$('#mname').focus();return}
+  if(!(count>=0)){toast('Indique un nombre de tomes.');$('#mcount').focus();return}
+  if(!S.mangas)S.mangas=[];
+  const m=S.mangas.find(x=>x.id===V.manga);
+  if(m)Object.assign(m,{name,count,cover:mDraft});else S.mangas.push({id:mkid('m'),name,count,cover:mDraft,color:MCOL[S.mangas.length%MCOL.length],created:Date.now()});
+  saveNow();history.back();toast(m?'Manga enregistré.':'Manga ajouté.');
+};
+let mdArm=0;
+$('#mdel').onclick=()=>{if(Date.now()-mdArm>4000){mdArm=Date.now();toast('Touche encore « Supprimer » pour confirmer.');return}S.mangas=S.mangas.filter(x=>x.id!==V.manga);saveNow();history.back();toast('Manga supprimé.')};
+
 /* ---------- bourse ---------- */
 const EUR=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
 const eur=n=>EUR.format(n||0);
@@ -417,8 +476,9 @@ function selSeg(root,i){
 }
 const initials=s=>String(s).replace(/[^\p{L}\p{N} ]/gu,'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'•';
 function rBourse(){
-  const k=S.eodKey;
-  $('#keybox').innerHTML=k?`<div class="kline"><span>Cours EODHD · ${callsToday()} / 20 appels aujourd’hui</span><button class="link" id="kchange">Changer la clé</button></div>`:`<div class="kbox"><h2>Cours automatiques</h2><p>Colle ta clé API EODHD (gratuite) pour récupérer les cours. Elle reste uniquement sur ce téléphone.</p><div class="krow"><input class="inp" id="kinp" autocomplete="off" spellcheck="false" placeholder="Ta clé API"><button class="btn pri" id="ksave">OK</button></div></div>`;
+  if(S.eodKey){delete S.eodKey;save()}
+  const k=S.proxy;
+  $('#keybox').innerHTML=k?`<div class="kline"><span>Cours EODHD · ${callsToday()} / 20 appels aujourd’hui</span><button class="link" id="kchange">Changer le relais</button></div>`:`<div class="kbox"><h2>Cours automatiques</h2><p>Colle l’adresse de ton relais Cloudflare (elle finit par .workers.dev).</p><div class="krow"><input class="inp" id="kinp" type="url" autocomplete="off" spellcheck="false" placeholder="https://sakubo-cours….workers.dev"><button class="btn pri" id="ksave">OK</button></div></div>`;
   $('#bnote').textContent=k?'Touche ↻ sur une ligne pour mettre à jour son cours (1 appel).':'Sans clé, les cours restent ceux que tu as saisis.';
   const t=totals();$('#tval').textContent=eur(t.value);
   $('#tpv').className='pv '+(t.pv>=0?'up':'down');$('#tpv').textContent=t.inv?`${t.pv>=0?'+':''}${eur(t.pv)} (${pct(t.pc)}) de plus-value`:'Ajoute tes lignes dans chaque compte';
@@ -476,17 +536,17 @@ function countCall(){S.calls={d:today(),n:callsToday()+1}}
 async function api(path){
   if(callsToday()>=20)throw new Error('quota');
   countCall();save();
-  let r;try{r=await fetch('https://eodhd.com/api/'+path+(path.includes('?')?'&':'?')+'api_token='+encodeURIComponent(S.eodKey)+'&fmt=json')}catch(e){throw new Error('reseau')}
+  let r;try{r=await fetch(S.proxy.replace(/\/+$/,'')+'/'+path)}catch(e){throw new Error('reseau')}
   if(r.status===401||r.status===403)throw new Error('cle');
   if(r.status===402||r.status===429)throw new Error('quota');
   if(r.status===404)throw new Error('introuvable');
   if(!r.ok)throw new Error('serveur');
   return r.json();
 }
-const ERR={quota:'Plus d’appels disponibles aujourd’hui (20 par jour).',reseau:'Impossible de joindre EODHD (pas de réseau, ou accès refusé depuis l’appli).',cle:'La clé API est refusée : vérifie-la.',introuvable:'Titre introuvable chez EODHD : vérifie l’ISIN.',serveur:'EODHD ne répond pas correctement, réessaie plus tard.'};
+const ERR={quota:'Plus d’appels disponibles aujourd’hui (20 par jour).',reseau:'Impossible de joindre le relais : vérifie ta connexion et l’adresse du relais.',cle:'Accès refusé : vérifie la clé EODHD rangée dans Cloudflare (secret EODHD_KEY).',introuvable:'Titre introuvable chez EODHD : vérifie l’ISIN.',serveur:'EODHD ne répond pas correctement, réessaie plus tard.'};
 async function refreshLine(acc,id,quiet){
   const l=B()[acc].lines.find(x=>x.id===id);if(!l||busy[id])return false;
-  if(!S.eodKey){toast('Ajoute d’abord ta clé API dans Bourse.');return false}
+  if(!S.proxy){toast('Ajoute d’abord l’adresse de ton relais dans Bourse.');return false}
   if(!l.isin){toast(`Ajoute l’ISIN de ${l.name} pour récupérer son cours.`);return false}
   if(l.fetched===today()&&l.sym&&(l.hist||[]).length){if(!quiet)toast(`${l.name} est déjà à jour aujourd’hui (cours du ${dshort(l.pdate)}).`);return false}
   busy[id]=true;render();
@@ -546,12 +606,14 @@ const cro=new ResizeObserver(()=>{if(V.view==='line'){const l=B()[V.acc]?.lines.
 /* ---------- clics ---------- */
 document.addEventListener('click',e=>{
   const t=e.target;
-  const a=t.closest('[data-app]');if(a){const x=APPS.find(z=>z.id===a.dataset.app);if(x.ready)go({view:x.id==='livre'?'books':'bourse'});else toast(`${x.name} arrive bientôt.`);return}
+  const a=t.closest('[data-app]');if(a){const x=APPS.find(z=>z.id===a.dataset.app);if(x.ready)go({view:{livre:'books',bourse:'bourse',mangas:'mangas'}[x.id]});else toast(`${x.name} arrive bientôt.`);return}
+  if(t.closest('[data-newmanga]')){go({view:'manga',manga:null});return}
+  const mg=t.closest('[data-manga]');if(mg){go({view:'manga',manga:mg.dataset.manga});return}
   if(t.closest('[data-newbook]')){go({view:'edit',kind:'book',book:null});return}
   const rf=t.closest('[data-refresh]');if(rf){refreshLine(V.acc,rf.dataset.refresh);return}
   const rg=t.closest('[data-rng]');if(rg){RANGE=+rg.dataset.rng;rLine();return}
-  if(t.closest('#ksave')){const k=$('#kinp').value.trim();if(k.length<8){toast('Cette clé semble trop courte.');return}S.eodKey=k;saveNow();rBourse();toast('Clé enregistrée sur ce téléphone.');return}
-  if(t.closest('#kchange')){delete S.eodKey;saveNow();rBourse();return}
+  if(t.closest('#ksave')){let k=$('#kinp').value.trim();if(!/^https:\/\/[^\s/]+\.workers\.dev\/?$/i.test(k)){toast('L’adresse doit ressembler à https://sakubo-cours.ton-nom.workers.dev');return}S.proxy=k.replace(/\/+$/,'');saveNow();rBourse();toast('Relais enregistré.');return}
+  if(t.closest('#kchange')){delete S.proxy;saveNow();rBourse();return}
   const sg=t.closest('[data-seg]');if(sg){selSeg(sg.closest('[data-dn]'),+sg.dataset.seg);return}
   const ak=t.closest('[data-acc]');if(ak){go({view:'compte',acc:ak.dataset.acc});return}
   const ln=t.closest('[data-line]');if(ln){go({view:'line',acc:V.acc,line:ln.dataset.line});return}

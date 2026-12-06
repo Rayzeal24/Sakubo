@@ -1,6 +1,6 @@
 // Sakubo : garde l'appli disponible hors connexion.
-const CACHE = 'sakubo-v9';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png', './img/splash.webp', './img/app-livre.webp', './img/app-bourse.webp', './img/app-tests.webp', './img/livres-vide.webp', './img/compte-pea.webp', './img/compte-cto.webp'];
+const CACHE = 'sakubo-v12';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png', './img/splash.webp', './img/app-livre.webp', './img/app-bourse.webp', './img/app-tests.webp', './img/livres-vide.webp', './img/compte-pea.webp', './img/compte-cto.webp', './img/app-mangas.webp', './img/mangas-vide.webp'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
