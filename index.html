@@ -141,6 +141,57 @@ h1{font:800 clamp(30px,6vw,44px)/1.1 "Shippori Mincho",serif;margin:4px 0 20px}
  <nav class="rbar"><button class="btn" id="prev" aria-label="Chapitre précédent">←</button><span class="mid" id="rpos"></span><span class="end"><button class="btn sz" id="fsm" aria-label="Texte plus petit">A-</button><button class="btn sz" id="fsp" aria-label="Texte plus grand">A+</button></span><button class="btn ink" id="next" aria-label="Chapitre suivant">→</button></nav>
 </main>
 
+<style>
+.tot{background:var(--ai);color:#fff;border-radius:22px;padding:20px 22px;margin-bottom:22px;box-shadow:6px 6px 0 #2f9e6b;position:relative;overflow:hidden}
+.tot span{font-weight:700;opacity:.85}.tot b{display:block;font:800 clamp(34px,8vw,46px)/1.1 "Shippori Mincho",serif;margin:4px 0;white-space:nowrap}
+.pv{font-weight:700;white-space:nowrap}.up{color:light-dark(#1f8a4c,#6fe39b)}.down{color:var(--shu)}.tot .up{color:#8ff0b3}.tot .down{color:#ff9a9d}
+.acc .cb b{display:block;font:800 22px "Shippori Mincho",serif;margin-top:4px;white-space:nowrap}
+.note{color:var(--muted);font-size:14px;text-align:center;margin:22px 0 0}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.stat{border:2px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--bg);text-align:left}
+.stat span{display:block;color:var(--muted);font-size:14px;font-weight:700}.stat b{font:800 21px "Shippori Mincho",serif;white-space:nowrap}
+button.stat{cursor:pointer;border-style:dashed}button.stat span::after{content:" · modifier";font-weight:500}
+.abn{border:3px solid var(--edge);border-radius:22px;overflow:hidden;box-shadow:6px 6px 0 var(--c)}
+.abn .pic{border-bottom:0}
+.alloc{display:flex;height:14px;border-radius:999px;overflow:hidden;border:2px solid var(--edge);margin:4px 0 6px}
+.alloc i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin-bottom:18px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.lines{list-style:none;margin:0 0 18px;padding:0;border-top:2px dashed var(--line)}
+.lines button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;text-align:left;border:0;border-bottom:2px dashed var(--line);background:none;padding:12px 4px;cursor:pointer}
+.lines .nm{font:700 17px "Shippori Mincho",serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lines .vl{font-weight:800;text-align:right;white-space:nowrap}
+.lines .sub{color:var(--muted);font-size:13px}.lines .pv{text-align:right;font-size:14px}
+.h2{font:800 22px "Shippori Mincho",serif;margin:8px 0 10px}
+.num{font-family:"Zen Maru Gothic",sans-serif}
+.hint{color:var(--muted);font-size:13px;margin:-10px 0 16px}
+</style>
+<main class="wrap" id="v-bourse" hidden>
+ <div class="tot"><span>Valeur totale de tes comptes</span><b id="tval"></b><span class="pv" id="tpv"></span></div>
+ <div class="grid" id="accs"></div>
+ <p class="note">Les cours ne bougent pas tout seuls : mets-les à jour en touchant une ligne.</p>
+</main>
+<main class="wrap" id="v-compte" hidden>
+ <div class="abn" id="abn"></div>
+ <div class="stats" id="stats"></div>
+ <div id="allocw"></div>
+ <h2 class="h2">Mes lignes</h2>
+ <ul class="lines" id="lines"></ul>
+ <button class="btn pri big" id="addline" style="width:100%">+ Ajouter une ligne</button>
+</main>
+<main class="wrap" id="v-line" hidden>
+ <h1 id="ltitle"></h1>
+ <div id="lform">
+  <label class="field" for="lname">Nom</label><input class="inp" id="lname" maxlength="80" placeholder="Amundi MSCI World">
+  <label class="field" for="lqty">Quantité</label><input class="inp num" id="lqty" inputmode="decimal" placeholder="10">
+  <label class="field" for="lpru">Prix moyen d'achat (PRU), en €</label><input class="inp num" id="lpru" inputmode="decimal" placeholder="25,40">
+  <label class="field" for="lprice">Cours actuel, en €</label><input class="inp num" id="lprice" inputmode="decimal" placeholder="27,10">
+  <p class="hint" id="lupd"></p>
+ </div>
+ <div id="cform">
+  <label class="field" for="lcash">Espèces disponibles sur le compte, en €</label><input class="inp num" id="lcash" inputmode="decimal" placeholder="0">
+ </div>
+ <div class="row sp"><button class="link danger" id="ldel" hidden>Supprimer cette ligne</button><span><button class="btn" id="lcancel">Annuler</button> <button class="btn pri" id="lsave">Enregistrer</button></span></div>
+</main>
+
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -151,10 +202,12 @@ const mkid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const COLORS=['#e0528a','#2b8cf0','#6b5fd6','#2f9e6b','#d2532f','#1c7fd1'];
 const APPS=[
  {id:'livre',name:'Livre',c:'#e0528a',ready:true,sub:'Tes livres et leurs chapitres',fb:'livre'},
- {id:'bourse',name:'Bourse',c:'#2f9e6b',sub:'Suivi de tes placements',fb:'bourse'},
+ {id:'bourse',name:'Bourse',c:'#2f9e6b',ready:true,sub:'Ton PEA et ton CTO',fb:'bourse'},
  {id:'tests',name:'Tests',c:'#6b5fd6',sub:'Tes questionnaires et révisions',fb:'tests'}
 ];
-let S={books:[],fs:18};
+let S={books:[],fs:18,bourse:null};
+const ACCS=[{id:'pea',name:'PEA',full:'Plan d’épargne en actions',c:'#e0528a'},{id:'cto',name:'CTO',full:'Compte-titres ordinaire',c:'#2b8cf0'}];
+const PAL=['#e8383d','#2b8cf0','#2f9e6b','#e0a92c','#6b5fd6','#e0528a','#1c7fd1','#d2532f'];
 let V={view:'home'},uid=0;
 
 /* ---------- stockage (IndexedDB, sur le téléphone) ---------- */
@@ -189,7 +242,7 @@ document.addEventListener('error',e=>{const t=e.target;if(t.tagName!=='IMG'||!t.
 const pic=(file,fb,cls='pic')=>`<img class="${cls}" src="img/${file}.webp" alt="" data-fb="${fb}">`;
 
 /* ---------- navigation ---------- */
-const views=['home','books','book','edit','read'];
+const views=['home','books','book','edit','read','bourse','compte','line'];
 function go(v,push=true){V=v;if(push)history.pushState(v,'');render();window.scrollTo(0,0)}
 window.addEventListener('popstate',e=>{V=e.state||{view:'home'};render();window.scrollTo(0,0)});
 $('#back').onclick=()=>history.back();
@@ -198,13 +251,14 @@ function render(){
   views.forEach(v=>$('#v-'+v).hidden=V.view!==v);
   $('#back').hidden=V.view==='home';
   const b=book(V.book);
-  $('#htitle').textContent={home:'Sakubo',books:'Livre',book:b?b.title:'Livre',edit:'Livre',read:b?b.title:'Livre'}[V.view];
-  ({home:rHome,books:rBooks,book:rBook,edit:rEdit,read:rRead})[V.view]();
+  const ac=ACCS.find(a=>a.id===V.acc);
+  $('#htitle').textContent={home:'Sakubo',books:'Livre',book:b?b.title:'Livre',edit:'Livre',read:b?b.title:'Livre',bourse:'Bourse',compte:ac?ac.name:'Bourse',line:ac?ac.name:'Bourse'}[V.view];
+  ({home:rHome,books:rBooks,book:rBook,edit:rEdit,read:rRead,bourse:rBourse,compte:rCompte,line:rLine})[V.view]();
 }
 
 /* ---------- accueil ---------- */
 function rHome(){
-  $('#apps').innerHTML=APPS.map(a=>`<button class="card" data-app="${a.id}" style="--c:${a.c}">${pic('app-'+a.id,a.fb)}<span class="cb"><h2>${esc(a.name)}${a.ready?'':'<span class="tag">Bientôt</span>'}</h2><p>${a.id==='livre'&&S.books.length?S.books.length+' livre'+(S.books.length>1?'s':''):esc(a.sub)}</p></span></button>`).join('');
+  $('#apps').innerHTML=APPS.map(a=>`<button class="card" data-app="${a.id}" style="--c:${a.c}">${pic('app-'+a.id,a.fb)}<span class="cb"><h2>${esc(a.name)}${a.ready?'':'<span class="tag">Bientôt</span>'}</h2><p>${a.id==='livre'&&S.books.length?S.books.length+' livre'+(S.books.length>1?'s':''):a.id==='bourse'&&hasBourse()?eur(totals().value):esc(a.sub)}</p></span></button>`).join('');
 }
 
 /* ---------- livres ---------- */
@@ -288,11 +342,65 @@ $('#prev').onclick=()=>turn(-1);$('#next').onclick=()=>turn(1);
 $('#fsm').onclick=()=>{S.fs=Math.max(14,S.fs-1);save();rRead()};$('#fsp').onclick=()=>{S.fs=Math.min(26,S.fs+1);save();rRead()};
 $('#redit').onclick=()=>go({view:'edit',kind:'ch',book:V.book,ch:V.ch,from:'read'});
 
+/* ---------- bourse ---------- */
+const EUR=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
+const eur=n=>EUR.format(n||0);
+const pct=n=>(n>0?'+':'')+new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(n)+' %';
+const num=s=>{const v=parseFloat(String(s).replace(/\s/g,'').replace(',','.'));return isFinite(v)?v:NaN};
+const fmtIn=n=>n===undefined||n===null||n===''?'':String(n).replace('.',',');
+function B(){if(!S.bourse)S.bourse={pea:{cash:0,lines:[]},cto:{cash:0,lines:[]}};return S.bourse}
+const hasBourse=()=>S.bourse&&ACCS.some(a=>S.bourse[a.id].lines.length||S.bourse[a.id].cash);
+function accTot(id){const a=B()[id];let value=a.cash||0,inv=0;a.lines.forEach(l=>{value+=l.qty*l.price;inv+=l.qty*l.pru});const pv=value-(a.cash||0)-inv;return{value,inv,pv,pc:inv?pv/inv*100:0,cash:a.cash||0}}
+function totals(){let value=0,inv=0,pv=0;ACCS.forEach(a=>{const t=accTot(a.id);value+=t.value;inv+=t.inv;pv+=t.pv});return{value,inv,pv,pc:inv?pv/inv*100:0}}
+const pvHTML=(pv,pc)=>`<span class="pv ${pv>=0?'up':'down'}">${pv>=0?'+':''}${eur(pv)} (${pct(pc)})</span>`;
+function rBourse(){
+  const t=totals();$('#tval').textContent=eur(t.value);
+  $('#tpv').className='pv '+(t.pv>=0?'up':'down');$('#tpv').textContent=t.inv?`${t.pv>=0?'+':''}${eur(t.pv)} (${pct(t.pc)}) de plus-value`:'Ajoute tes lignes dans chaque compte';
+  $('#accs').innerHTML=ACCS.map(a=>{const x=accTot(a.id),n=B()[a.id].lines.length;return `<button class="card acc" data-acc="${a.id}" style="--c:${a.c}">${pic('compte-'+a.id,'bourse')}<span class="cb"><h2>${a.name}</h2><p>${a.full} · ${n} ligne${n>1?'s':''}</p><b>${eur(x.value)}</b>${x.inv?pvHTML(x.pv,x.pc):''}</span></button>`}).join('');
+}
+function rCompte(){
+  const a=ACCS.find(z=>z.id===V.acc),acc=B()[a.id],t=accTot(a.id);
+  $('#abn').style.setProperty('--c',a.c);
+  $('#abn').innerHTML=pic('compte-'+a.id,'bourse');
+  $('#stats').innerHTML=`<div class="stat"><span>Valeur du compte</span><b>${eur(t.value)}</b></div><div class="stat"><span>Plus-value</span><b class="${t.pv>=0?'up':'down'}">${t.pv>=0?'+':''}${eur(t.pv)}</b><br><small class="${t.pv>=0?'up':'down'}">${pct(t.pc)}</small></div><div class="stat"><span>Investi (prix d’achat)</span><b>${eur(t.inv)}</b></div><button class="stat" data-cash><span>Espèces</span><b>${eur(t.cash)}</b></button>`;
+  const ls=[...acc.lines].sort((x,y)=>y.qty*y.price-x.qty*x.price);
+  const tot=ls.reduce((s,l)=>s+l.qty*l.price,0);
+  $('#allocw').innerHTML=tot>0&&ls.length>1?`<h2 class="h2">Répartition</h2><div class="alloc">${ls.map((l,i)=>`<i style="width:${(l.qty*l.price/tot*100).toFixed(2)}%;background:${PAL[i%PAL.length]}"></i>`).join('')}</div><div class="legend">${ls.map((l,i)=>`<span><i style="background:${PAL[i%PAL.length]}"></i>${esc(l.name)} ${Math.round(l.qty*l.price/tot*100)} %</span>`).join('')}</div>`:'';
+  $('#lines').innerHTML=ls.length?ls.map(l=>{const v=l.qty*l.price,inv=l.qty*l.pru,pv=v-inv;return `<li><button data-line="${esc(l.id)}"><span class="nm">${esc(l.name)}</span><span class="vl">${eur(v)}</span><span class="sub">${fmtIn(l.qty)} × ${eur(l.price)} · PRU ${eur(l.pru)}</span>${pvHTML(pv,inv?pv/inv*100:0)}</button></li>`}).join(''):'<li class="note" style="text-align:left;padding:14px 4px">Aucune ligne pour l’instant. Ajoute ton premier placement.</li>';
+}
+function rLine(){
+  const acc=B()[V.acc],isCash=V.line==='cash',l=acc.lines.find(x=>x.id===V.line);
+  $('#lform').hidden=isCash;$('#cform').hidden=!isCash;$('#ldel').hidden=isCash||!l;
+  $('#ltitle').textContent=isCash?'Espèces':l?'Modifier la ligne':'Nouvelle ligne';
+  if(isCash){$('#lcash').value=acc.cash?fmtIn(acc.cash):'';return}
+  $('#lname').value=l?l.name:'';$('#lqty').value=l?fmtIn(l.qty):'';$('#lpru').value=l?fmtIn(l.pru):'';$('#lprice').value=l?fmtIn(l.price):'';
+  $('#lupd').textContent=l&&l.updated?'Cours mis à jour le '+new Date(l.updated).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+'.':'';
+}
+$('#addline').onclick=()=>go({view:'line',acc:V.acc,line:null});
+$('#lcancel').onclick=()=>history.back();
+$('#lsave').onclick=()=>{
+  const acc=B()[V.acc];
+  if(V.line==='cash'){const c=$('#lcash').value.trim()===''?0:num($('#lcash').value);if(isNaN(c)){toast('Montant non valide.');return}acc.cash=c;saveNow();history.back();return}
+  const name=$('#lname').value.trim(),qty=num($('#lqty').value),pru=num($('#lpru').value);let price=$('#lprice').value.trim()===''?pru:num($('#lprice').value);
+  if(!name){toast('Donne un nom à la ligne.');$('#lname').focus();return}
+  if(!(qty>0)){toast('Indique une quantité.');$('#lqty').focus();return}
+  if(!(pru>=0)){toast('Indique le prix moyen d’achat.');$('#lpru').focus();return}
+  if(isNaN(price)){toast('Cours non valide.');$('#lprice').focus();return}
+  let l=acc.lines.find(x=>x.id===V.line);
+  if(l){if(l.price!==price)l.updated=Date.now();Object.assign(l,{name,qty,pru,price})}else acc.lines.push({id:mkid('l'),name,qty,pru,price,updated:Date.now()});
+  saveNow();history.back();toast(l?'Ligne enregistrée.':'Ligne ajoutée.');
+};
+let ldArm=0;
+$('#ldel').onclick=()=>{if(Date.now()-ldArm>4000){ldArm=Date.now();toast('Touche encore pour confirmer la suppression.');return}const acc=B()[V.acc];acc.lines=acc.lines.filter(x=>x.id!==V.line);saveNow();history.back();toast('Ligne supprimée.')};
+
 /* ---------- clics ---------- */
 document.addEventListener('click',e=>{
   const t=e.target;
-  const a=t.closest('[data-app]');if(a){const x=APPS.find(z=>z.id===a.dataset.app);if(x.ready)go({view:'books'});else toast(`${x.name} arrive bientôt.`);return}
+  const a=t.closest('[data-app]');if(a){const x=APPS.find(z=>z.id===a.dataset.app);if(x.ready)go({view:x.id==='livre'?'books':'bourse'});else toast(`${x.name} arrive bientôt.`);return}
   if(t.closest('[data-newbook]')){go({view:'edit',kind:'book',book:null});return}
+  const ak=t.closest('[data-acc]');if(ak){go({view:'compte',acc:ak.dataset.acc});return}
+  const ln=t.closest('[data-line]');if(ln){go({view:'line',acc:V.acc,line:ln.dataset.line});return}
+  if(t.closest('[data-cash]')){go({view:'line',acc:V.acc,line:'cash'});return}
   const bk=t.closest('[data-book]');if(bk){go({view:'book',book:bk.dataset.book});return}
   const ch=t.closest('[data-ch]');if(ch){go({view:'read',book:V.book,ch:+ch.dataset.ch})}
 });
