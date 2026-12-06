@@ -72,6 +72,7 @@ h1{font:800 clamp(30px,6vw,44px)/1.1 "Shippori Mincho",serif;margin:4px 0 20px}
 <header class="top">
  <button class="icon" id="back" aria-label="Retour" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
  <div class="brand"><span class="seal" aria-hidden="true">桜</span><span id="htitle">Sakubo</span></div>
+ <button class="icon" id="snd" aria-label="Son à l’ouverture" style="margin:0 -6px 0 auto" hidden></button>
 </header>
 
 <style>
@@ -367,7 +368,7 @@ $('#back').onclick=()=>history.back();
 const book=id=>S.books.find(b=>b.id===id);
 function render(){
   views.forEach(v=>$('#v-'+v).hidden=V.view!==v);
-  $('#back').hidden=V.view==='home';
+  $('#back').hidden=V.view==='home';$('#snd').hidden=V.view!=='home';sndIcon();
   const b=book(V.book);
   const ac=ACCS.find(a=>a.id===V.acc);
   $('#htitle').textContent={home:'Sakubo',books:'Mes écrits',book:b?b.title:'Mes écrits',edit:'Mes écrits',read:b?b.title:'Mes écrits',bourse:'Bourse',compte:ac?ac.name:'Bourse',line:ac?ac.name:'Bourse',mangas:COLS[V.col]?.title||'',manga:COLS[V.col]?.title||''}[V.view];
@@ -710,6 +711,50 @@ document.addEventListener('click',e=>{
   const ch=t.closest('[data-ch]');if(ch){go({view:'read',book:V.book,ch:+ch.dataset.ch})}
 });
 
+/* ---------- son d'ouverture (koto, gamme japonaise miyako-bushi) ---------- */
+let AC=null;
+function sndIcon(){const on=S.sound!==false;$('#snd').innerHTML=on?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';$('#snd').setAttribute('aria-pressed',on)}
+$('#snd').onclick=()=>{S.sound=S.sound===false;try{localStorage.setItem('sakubo-sound',JSON.stringify(S.sound))}catch(e){}saveNow();sndIcon();if(S.sound)playIntro(0);toast(S.sound?'Son à l’ouverture activé.':'Son à l’ouverture coupé.')};
+function pluck(ac,out,t,f,vol=.22,len=1.6){
+  const g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=2;
+  lp.frequency.setValueAtTime(f*9,t);lp.frequency.exponentialRampToValueAtTime(f*1.5,t+.45);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.0005,t+len);
+  [[1,'triangle',1],[2,'sine',.35],[3,'sine',.12]].forEach(([m,type,a])=>{const o=ac.createOscillator(),og=ac.createGain();o.type=type;o.frequency.setValueAtTime(f*m,t);o.detune.setValueAtTime(m===1?-4:5,t);og.gain.value=a;o.connect(og);og.connect(lp);o.start(t);o.stop(t+len+.05)});
+  lp.connect(g);g.connect(out);
+}
+function thump(ac,out,t){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(45,t+.35);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g);g.connect(out);o.start(t);o.stop(t+.5)}
+function bell(ac,out,t,f){[[1,.12],[2.76,.05],[5.4,.025]].forEach(([m,a])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.01);g.gain.exponentialRampToValueAtTime(.0003,t+2.6);o.connect(g);g.connect(out);o.start(t);o.stop(t+2.7)})}
+function flute(ac,out,t,f,len=1.9,vol=.075){
+  const o=ac.createOscillator(),g=ac.createGain(),lfo=ac.createOscillator(),ld=ac.createGain();
+  o.type='sine';o.frequency.setValueAtTime(f*.94,t);o.frequency.exponentialRampToValueAtTime(f,t+.35);
+  lfo.frequency.setValueAtTime(4.2,t);lfo.frequency.linearRampToValueAtTime(5.6,t+len);ld.gain.setValueAtTime(0,t);ld.gain.linearRampToValueAtTime(f*.012,t+len*.7);lfo.connect(ld);ld.connect(o.frequency);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.28);g.gain.setValueAtTime(vol,t+len*.55);g.gain.exponentialRampToValueAtTime(.0005,t+len);
+  const o2=ac.createOscillator(),g2=ac.createGain();o2.type='triangle';o2.frequency.setValueAtTime(f*1.88,t);o2.frequency.exponentialRampToValueAtTime(f*2,t+.35);g2.gain.value=.12;o2.connect(g2);g2.connect(g);ld.connect(o2.frequency);
+  const n=ac.createBuffer(1,Math.ceil(ac.sampleRate*len),ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const ns=ac.createBufferSource(),bp=ac.createBiquadFilter(),ng=ac.createGain();ns.buffer=n;bp.type='bandpass';bp.frequency.value=f*2;bp.Q.value=6;
+  ng.gain.setValueAtTime(0,t);ng.gain.linearRampToValueAtTime(.05,t+.12);ng.gain.exponentialRampToValueAtTime(.006,t+.5);ng.gain.exponentialRampToValueAtTime(.0003,t+len);
+  ns.connect(bp);bp.connect(ng);ng.connect(out);o.connect(g);g.connect(out);
+  [o,o2,lfo,ns].forEach(x=>{x.start(t);x.stop(t+len+.05)});
+}
+function scheduleIntro(ac,out,t){
+  thump(ac,out,t);bell(ac,out,t+.02,1174.66);
+  [293.66,392,440,466.16,587.33].forEach((f,i)=>pluck(ac,out,t+.42+i*.12,f));
+  [146.83,220,293.66,392].forEach((f,i)=>pluck(ac,out,t+1.12+i*.06,f,.17,2.8));
+  flute(ac,out,t+1.3,440);
+}
+function playIntro(delay=0){
+  if(S.sound===false)return false;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();}catch(e){return false}
+  const ac=AC;if(ac.state==='suspended')ac.resume().catch(()=>{});
+  if(ac.state!=='running'&&delay>0)return false;
+  const out=ac.createGain();out.gain.value=.7;
+  const rv=ac.createDelay();rv.delayTime.value=.23;const fb=ac.createGain();fb.gain.value=.28;const wet=ac.createGain();wet.gain.value=.3;
+  out.connect(ac.destination);out.connect(rv);rv.connect(fb);fb.connect(rv);rv.connect(wet);wet.connect(ac.destination);
+  const t=ac.currentTime+.05+delay;
+  scheduleIntro(ac,out,t);
+  return true;
+}
+
 /* ---------- bienvenue (première ouverture) ---------- */
 function welcome(){
   const d=document.createElement('div');d.className='welcome';
@@ -723,6 +768,10 @@ function welcome(){
 
 /* ---------- démarrage ---------- */
 const t0=Date.now();
+let introPlayed=false;
+try{S.sound=JSON.parse(localStorage.getItem('sakubo-sound')??'true')}catch(e){}
+introPlayed=playIntro(.25);
+document.addEventListener('pointerdown',()=>{if(!introPlayed&&document.getElementById('splash')&&Date.now()-t0<1500){introPlayed=playIntro(0)}},{once:true,capture:true});
 load().then(()=>{
   history.replaceState({view:'home'},'');V={view:'home'};render();
   const fast=matchMedia('(prefers-reduced-motion:reduce)').matches;
