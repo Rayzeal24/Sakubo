@@ -26,13 +26,35 @@ button,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid #3d9cff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-#splash{position:fixed;inset:0;z-index:100;background:linear-gradient(#3d9cff,#a6dbff 65%,#ffcdb3);display:grid;place-items:start center;padding-top:20vh;transition:opacity .45s}
-#splash.out{opacity:0;pointer-events:none}
-#splash>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 100%}
-#splash .sl{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;animation:pop .7s cubic-bezier(.2,1.4,.4,1) both}
-#splash .seal{width:96px;height:96px;font-size:56px;border-radius:22px;box-shadow:inset 0 0 0 4px #ffffff66,6px 6px 0 #1c2463}
-#splash b{font:900 40px "Zen Maru Gothic",sans-serif;color:#fff;text-shadow:0 3px 0 #1c2463,0 0 20px #1c246380}
-@keyframes pop{from{transform:scale(.6);opacity:0}}
+#splash{position:fixed;inset:0;z-index:100;background:linear-gradient(#3d9cff,#a6dbff 65%,#ffcdb3);overflow:hidden;cursor:pointer;transition:opacity .55s,transform .55s}
+#splash.out{opacity:0;transform:scale(1.08);pointer-events:none}
+#splash>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 100%;animation:kb 2.8s ease-out both}
+@keyframes kb{from{transform:scale(1.15) translateY(2%)}}
+#splash .sl{position:absolute;left:0;right:0;top:17vh;display:flex;flex-direction:column;align-items:center;gap:16px;padding:0 20px}
+#splash .seal{width:104px;height:104px;font-size:60px;border-radius:24px;box-shadow:inset 0 0 0 4px #ffffff66,7px 7px 0 #1c2463;animation:stamp .55s .25s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes stamp{from{transform:scale(2.6) rotate(-28deg);opacity:0}60%{opacity:1}}
+#splash .ring{position:absolute;top:52px;left:50%;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;border:4px solid #fff;opacity:0;animation:ring .8s .62s ease-out both}
+@keyframes ring{from{transform:scale(.6);opacity:.9}to{transform:scale(2.6);opacity:0}}
+#splash .word{display:flex;gap:1px;font:900 46px "Zen Maru Gothic",sans-serif;color:#fff;text-shadow:0 3px 0 #1c2463,0 0 22px #1c246380}
+#splash .word i{font-style:normal;display:inline-block;animation:up .5s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes up{from{transform:translateY(26px);opacity:0}}
+#splash .tag{font:700 16px "Zen Maru Gothic",sans-serif;color:#1c2463;background:#ffffffe6;border:3px solid #1c2463;border-radius:999px;padding:6px 16px;box-shadow:3px 3px 0 #e0528a;animation:up .5s 1.25s both;text-align:center}
+#splash .pt{position:absolute;top:-24px;width:14px;height:10px;background:#ffb7d2;border-radius:80% 0 80% 0;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(-140px,110vh) rotate(620deg)}}
+#splash .bar{position:absolute;left:50%;bottom:calc(46px + env(safe-area-inset-bottom));width:min(220px,60vw);height:14px;transform:translateX(-50%);border:3px solid #1c2463;border-radius:999px;background:#ffffffcc;overflow:hidden;box-shadow:3px 3px 0 #1c2463}
+#splash .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#e0528a,#e8383d);transform-origin:left;animation:load 2s .3s cubic-bezier(.6,0,.3,1) both}
+@keyframes load{from{transform:scaleX(0)}}
+#splash .skip{position:absolute;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));font:700 13px "Zen Maru Gothic",sans-serif;color:#1c2463;opacity:.6}
+.enter .card{animation:cardin .55s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes cardin{from{transform:translateY(40px) scale(.94);opacity:0}}
+.hello{margin:4px 0 20px}.hello small{display:block;color:var(--muted);font-weight:700;font-size:16px}.hello h1{margin:0}
+.welcome{position:fixed;inset:0;z-index:60;background:#0a0e2acc;display:grid;place-items:center;padding:16px;animation:fadein .3s both}
+@keyframes fadein{from{opacity:0}}
+.wbox{background:var(--bg);border:3px solid var(--edge);box-shadow:7px 7px 0 #e0528a;border-radius:26px;width:100%;max-width:430px;overflow:hidden;animation:cardin .5s cubic-bezier(.2,1.3,.4,1) both}
+.wbox .wimg{display:block;width:100%;aspect-ratio:16/8;object-fit:cover;border-bottom:3px solid var(--edge)}
+.wbody{padding:18px 20px 20px}.wbody h2{font:800 26px/1.15 "Shippori Mincho",serif;margin:0 0 6px}.wbody p{color:var(--muted);margin:0 0 14px}
+.wapps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.wapps span{border:2px solid var(--c);color:var(--ink);border-radius:999px;padding:3px 11px;font-weight:700;font-size:14px}
+.wbody .inp{font:700 17px "Zen Maru Gothic",sans-serif}
 
 .top{position:sticky;top:0;z-index:10;background:var(--ai);color:#fff;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;min-height:60px}
 .icon{width:44px;height:44px;margin-left:-8px;border-radius:50%;border:0;background:transparent;cursor:pointer;display:grid;place-items:center;color:#fff}.icon svg{width:24px;height:24px}
@@ -44,8 +66,9 @@ h1{font:800 clamp(30px,6vw,44px)/1.1 "Shippori Mincho",serif;margin:4px 0 20px}
 </style>
 </head>
 <body>
-<div id="splash"><img src="img/splash.webp" alt="" data-fb="hide"><div class="sl"><span class="seal" aria-hidden="true">桜</span><b>Sakubo</b></div></div>
+<div id="splash" role="img" aria-label="Sakubo"><img src="img/splash.webp" alt="" data-fb="hide"><div id="pts"></div><div class="sl"><span class="ring"></span><span class="seal" aria-hidden="true">桜</span><span class="word"><i>S</i><i>a</i><i>k</i><i>u</i><i>b</i><i>o</i></span><span class="tag" id="stag">Tout ce que tu aimes, au même endroit</span></div><div class="bar"><i></i></div><span class="skip">Touche pour passer</span></div>
 
+<script>{const w=document.querySelectorAll('#splash .word i');w.forEach((e,i)=>e.style.animationDelay=(.7+i*.07)+'s');let p='';for(let i=0;i<16;i++)p+=`<span class="pt" style="left:${Math.round(Math.random()*110)}%;animation-duration:${(3.5+Math.random()*3).toFixed(1)}s;animation-delay:-${(Math.random()*4).toFixed(1)}s;transform:scale(${(.6+Math.random()*.7).toFixed(2)})"></span>`;document.getElementById('pts').innerHTML=p}</script>
 <header class="top">
  <button class="icon" id="back" aria-label="Retour" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
  <div class="brand"><span class="seal" aria-hidden="true">桜</span><span id="htitle">Sakubo</span></div>
@@ -60,7 +83,7 @@ h1{font:800 clamp(30px,6vw,44px)/1.1 "Shippori Mincho",serif;margin:4px 0 20px}
 .tag{display:inline-block;margin-left:8px;font:700 12px "Zen Maru Gothic",sans-serif;background:var(--panel);color:var(--muted);border:2px solid var(--line);border-radius:999px;padding:1px 9px;vertical-align:middle}
 </style>
 <main class="wrap" id="v-home" hidden>
- <h1>Mes applis</h1>
+ <div class="hello"><small id="hsub"></small><h1 id="hhi">Mes applis</h1></div>
  <div class="grid" id="apps"></div>
 </main>
 
@@ -283,7 +306,7 @@ button.stat{cursor:pointer;border-style:dashed}button.stat span::after{content:"
 
 <script>
 {
-const $=s=>document.querySelector(s);
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mkid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const COLORS=['#e0528a','#2b8cf0','#6b5fd6','#2f9e6b','#d2532f','#1c7fd1'];
@@ -353,6 +376,9 @@ function render(){
 
 /* ---------- accueil ---------- */
 function rHome(){
+  const hr=new Date().getHours(),nm=(S.name||'').trim();
+  $('#hsub').textContent=nm?(hr>=18||hr<5?'Bonsoir':'Bonjour')+', '+nm+' 👋':'';
+  $('#hhi').textContent='Mes applis';
   $('#apps').innerHTML=APPS.map(a=>`<button class="card" data-app="${a.id}" style="--c:${a.c}">${pic('app-'+a.id,a.fb)}<span class="cb"><h2>${esc(a.name)}${a.ready?'':'<span class="tag">Bientôt</span>'}</h2><p>${a.id==='livre'&&S.books.length?S.books.length+' livre'+(S.books.length>1?'s':''):a.id==='bourse'&&hasBourse()?eur(totals().value):a.col&&(S[a.id]||[]).length?units(a.id,cTotal(a.id))+' · '+S[a.id].length+(a.id==='biblio'?' titre':' série')+(S[a.id].length>1?'s':''):esc(a.sub)}</p></span></button>`).join('');
 }
 
@@ -684,11 +710,25 @@ document.addEventListener('click',e=>{
   const ch=t.closest('[data-ch]');if(ch){go({view:'read',book:V.book,ch:+ch.dataset.ch})}
 });
 
+/* ---------- bienvenue (première ouverture) ---------- */
+function welcome(){
+  const d=document.createElement('div');d.className='welcome';
+  d.innerHTML=`<div class="wbox" role="dialog" aria-modal="true" aria-labelledby="wt"><img class="wimg" src="img/app-livre.webp" alt="" data-fb="livre"><div class="wbody"><h2 id="wt">Bienvenue dans Sakubo</h2><p>Ton appli à toi, avec tout ce que tu aimes au même endroit.</p><div class="wapps">${APPS.map(a=>`<span style="--c:${a.c}">${esc(a.name)}</span>`).join('')}</div><label class="field" for="wname">Comment tu t’appelles ?</label><input class="inp" id="wname" maxlength="30" autocomplete="given-name" placeholder="Ton prénom"><div class="row sp" style="margin-top:4px"><button class="link" id="wlater">Plus tard</button><button class="btn pri" id="wgo">C’est parti !</button></div></div></div>`;
+  document.body.appendChild(d);
+  const close=()=>{S.welcomed=true;saveNow();d.remove();rHome()};
+  d.querySelector('#wgo').onclick=()=>{const n=d.querySelector('#wname').value.trim();if(n)S.name=n;close();if(n)toast('Enchanté, '+n+' !')};
+  d.querySelector('#wlater').onclick=close;
+  d.querySelector('#wname').onkeydown=e=>{if(e.key==='Enter')d.querySelector('#wgo').click()};
+}
+
 /* ---------- démarrage ---------- */
 const t0=Date.now();
 load().then(()=>{
   history.replaceState({view:'home'},'');V={view:'home'};render();
-  setTimeout(()=>{$('#splash').classList.add('out');setTimeout(()=>$('#splash').remove(),500)},Math.max(0,1100-(Date.now()-t0)));
+  const fast=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let gone=false;const leave=()=>{if(gone)return;gone=true;const s=$('#splash');s.classList.add('out');$('#v-home').classList.add('enter');$$('#apps .card').forEach((c,i)=>c.style.animationDelay=(i*.08)+'s');setTimeout(()=>{s.remove();if(!S.welcomed)welcome()},560);setTimeout(()=>$('#v-home').classList.remove('enter'),1400)};
+  $('#splash').onclick=leave;
+  setTimeout(leave,Math.max(0,(fast?600:2500)-(Date.now()-t0)));
 });
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
