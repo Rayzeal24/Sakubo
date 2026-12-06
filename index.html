@@ -153,6 +153,25 @@ h1{font:800 clamp(30px,6vw,44px)/1.1 "Shippori Mincho",serif;margin:4px 0 20px}
 button.stat{cursor:pointer;border-style:dashed}button.stat span::after{content:" · modifier";font-weight:500}
 .abn{border:3px solid var(--edge);border-radius:22px;overflow:hidden;box-shadow:6px 6px 0 var(--c)}
 .abn .pic{border-bottom:0}
+.dn{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:20px;align-items:center;border:3px solid var(--edge);border-radius:22px;padding:18px;box-shadow:6px 6px 0 var(--c,#2f9e6b);background:var(--bg);margin:0 0 22px}
+@media(max-width:560px){.dn{grid-template-columns:1fr;justify-items:center}}
+.dwrap{position:relative;width:100%;max-width:240px;aspect-ratio:1}
+.dwrap svg{width:100%;height:100%;overflow:visible;animation:dpop .7s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes dpop{from{transform:rotate(-120deg) scale(.5);opacity:0}}
+.seg{cursor:pointer;transition:transform .25s cubic-bezier(.2,1.4,.4,1)}
+.dc{position:absolute;inset:27%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;line-height:1.2}
+.dc small{color:var(--muted);font-weight:700;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dc b{font:800 clamp(15px,4.6vw,19px) "Shippori Mincho",serif;white-space:nowrap;margin:2px 0}
+.dc em{font-style:normal;font-size:11px;font-weight:700;line-height:1.25}
+.lg{display:flex;flex-direction:column;gap:7px;width:100%}
+.lg button{display:flex;align-items:center;gap:10px;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:8px 12px;cursor:pointer;text-align:left;min-height:46px;transition:transform .15s}
+.lg button[aria-pressed=true]{border-color:var(--edge);box-shadow:3px 3px 0 var(--sc);transform:translate(-2px,-2px)}
+.lg i{width:16px;height:16px;border-radius:50%;border:2px solid var(--edge);flex:none}
+.lg .ln{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.lg .lp{font-weight:800;white-space:nowrap}
+.dn h2{grid-column:1/-1;justify-self:start;margin:0}
+.badge{width:40px;height:40px;border-radius:50%;border:3px solid var(--edge);display:grid;place-items:center;color:#fff;font:900 15px "Zen Maru Gothic",sans-serif;text-shadow:0 1px 0 #1c2463;grid-row:span 2;align-self:center}
+.lines button{grid-template-columns:auto minmax(0,1fr) auto!important}
 .alloc{display:flex;height:14px;border-radius:999px;overflow:hidden;border:2px solid var(--edge);margin:4px 0 6px}
 .alloc i{display:block;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin-bottom:18px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
@@ -166,6 +185,7 @@ button.stat{cursor:pointer;border-style:dashed}button.stat span::after{content:"
 </style>
 <main class="wrap" id="v-bourse" hidden>
  <div class="tot"><span>Valeur totale de tes comptes</span><b id="tval"></b><span class="pv" id="tpv"></span></div>
+ <div id="tdonut"></div>
  <div class="grid" id="accs"></div>
  <p class="note">Les cours ne bougent pas tout seuls : mets-les à jour en touchant une ligne.</p>
 </main>
@@ -353,9 +373,30 @@ const hasBourse=()=>S.bourse&&ACCS.some(a=>S.bourse[a.id].lines.length||S.bourse
 function accTot(id){const a=B()[id];let value=a.cash||0,inv=0;a.lines.forEach(l=>{value+=l.qty*l.price;inv+=l.qty*l.pru});const pv=value-(a.cash||0)-inv;return{value,inv,pv,pc:inv?pv/inv*100:0,cash:a.cash||0}}
 function totals(){let value=0,inv=0,pv=0;ACCS.forEach(a=>{const t=accTot(a.id);value+=t.value;inv+=t.inv;pv+=t.pv});return{value,inv,pv,pc:inv?pv/inv*100:0}}
 const pvHTML=(pv,pc)=>`<span class="pv ${pv>=0?'up':'down'}">${pv>=0?'+':''}${eur(pv)} (${pct(pc)})</span>`;
+const DN={};
+function donut(id,items,def,title){
+  const tot=items.reduce((s,x)=>s+x.v,0);if(!(tot>0)||items.length<2)return '';
+  DN[id]={items,def,sel:-1,tot};
+  const R1=100,R0=56,cx=110,cy=110;let a=-Math.PI/2;
+  const pt=(r,t)=>(cx+r*Math.cos(t)).toFixed(2)+' '+(cy+r*Math.sin(t)).toFixed(2);
+  const segs=items.map((x,i)=>{const f=x.v/tot,a0=a,a1=a+Math.min(f,.99999)*2*Math.PI;a=a0+f*2*Math.PI;const L=a1-a0>Math.PI?1:0,mid=(a0+a1)/2;
+    x.dx=(Math.cos(mid)*9).toFixed(1);x.dy=(Math.sin(mid)*9).toFixed(1);
+    return `<path class="seg" data-seg="${i}" d="M${pt(R1,a0)} A${R1} ${R1} 0 ${L} 1 ${pt(R1,a1)} L${pt(R0,a1)} A${R0} ${R0} 0 ${L} 0 ${pt(R0,a0)}Z" fill="${x.c}" stroke="#1c2463" stroke-width="3" stroke-linejoin="round"/>`}).join('');
+  return `<div class="dn" data-dn="${id}">${title?`<h2 class="h2">${title}</h2>`:''}<div class="dwrap"><svg viewBox="-6 -6 232 232" role="img" aria-label="Répartition"><circle cx="${cx}" cy="${cy+5}" r="${R1}" fill="#1c246333"/>${segs}<circle cx="${cx}" cy="${cy}" r="${R0-1}" fill="var(--bg)"/></svg><div class="dc">${centerHTML(def)}</div></div><div class="lg">${items.map((x,i)=>`<button data-seg="${i}" style="--sc:${x.c}" aria-pressed="false"><i style="background:${x.c}"></i><span class="ln">${esc(x.name)}</span><span class="lp">${Math.round(x.v/tot*100)} %</span></button>`).join('')}</div></div>`;
+}
+function centerHTML(c){return `<small>${esc(c.label)}</small><b>${c.value}</b>${c.sub?`<em class="${c.cls||''}">${c.sub}</em>`:''}`}
+function selSeg(root,i){
+  const d=DN[root.dataset.dn];d.sel=d.sel===i?-1:i;
+  root.querySelectorAll('path.seg').forEach(p=>{const k=+p.dataset.seg,x=d.items[k];p.style.transform=k===d.sel?`translate(${x.dx}px,${x.dy}px)`:''});
+  root.querySelectorAll('.lg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.seg===d.sel));
+  const x=d.items[d.sel];
+  root.querySelector('.dc').innerHTML=centerHTML(x?{label:x.name,value:eur(x.v),sub:x.inv?`${x.pv>=0?'+':''}${eur(x.pv)}<br>${pct(x.inv?x.pv/x.inv*100:0)}`:`${Math.round(x.v/d.tot*100)} % du total`,cls:x.inv?(x.pv>=0?'up':'down'):''}:d.def);
+}
+const initials=s=>String(s).replace(/[^\p{L}\p{N} ]/gu,'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'•';
 function rBourse(){
   const t=totals();$('#tval').textContent=eur(t.value);
   $('#tpv').className='pv '+(t.pv>=0?'up':'down');$('#tpv').textContent=t.inv?`${t.pv>=0?'+':''}${eur(t.pv)} (${pct(t.pc)}) de plus-value`:'Ajoute tes lignes dans chaque compte';
+  $('#tdonut').innerHTML=donut('tot',ACCS.map(a=>{const x=accTot(a.id);return{name:a.name,v:x.value,c:a.c,inv:x.inv,pv:x.pv}}).filter(x=>x.v>0),{label:'Total',value:eur(t.value),sub:t.inv?`${t.pv>=0?'+':''}${eur(t.pv)}`:'',cls:t.pv>=0?'up':'down'},'Répartition');
   $('#accs').innerHTML=ACCS.map(a=>{const x=accTot(a.id),n=B()[a.id].lines.length;return `<button class="card acc" data-acc="${a.id}" style="--c:${a.c}">${pic('compte-'+a.id,'bourse')}<span class="cb"><h2>${a.name}</h2><p>${a.full} · ${n} ligne${n>1?'s':''}</p><b>${eur(x.value)}</b>${x.inv?pvHTML(x.pv,x.pc):''}</span></button>`}).join('');
 }
 function rCompte(){
@@ -365,8 +406,11 @@ function rCompte(){
   $('#stats').innerHTML=`<div class="stat"><span>Valeur du compte</span><b>${eur(t.value)}</b></div><div class="stat"><span>Plus-value</span><b class="${t.pv>=0?'up':'down'}">${t.pv>=0?'+':''}${eur(t.pv)}</b><br><small class="${t.pv>=0?'up':'down'}">${pct(t.pc)}</small></div><div class="stat"><span>Investi (prix d’achat)</span><b>${eur(t.inv)}</b></div><button class="stat" data-cash><span>Espèces</span><b>${eur(t.cash)}</b></button>`;
   const ls=[...acc.lines].sort((x,y)=>y.qty*y.price-x.qty*x.price);
   const tot=ls.reduce((s,l)=>s+l.qty*l.price,0);
-  $('#allocw').innerHTML=tot>0&&ls.length>1?`<h2 class="h2">Répartition</h2><div class="alloc">${ls.map((l,i)=>`<i style="width:${(l.qty*l.price/tot*100).toFixed(2)}%;background:${PAL[i%PAL.length]}"></i>`).join('')}</div><div class="legend">${ls.map((l,i)=>`<span><i style="background:${PAL[i%PAL.length]}"></i>${esc(l.name)} ${Math.round(l.qty*l.price/tot*100)} %</span>`).join('')}</div>`:'';
-  $('#lines').innerHTML=ls.length?ls.map(l=>{const v=l.qty*l.price,inv=l.qty*l.pru,pv=v-inv;return `<li><button data-line="${esc(l.id)}"><span class="nm">${esc(l.name)}</span><span class="vl">${eur(v)}</span><span class="sub">${fmtIn(l.qty)} × ${eur(l.price)} · PRU ${eur(l.pru)}</span>${pvHTML(pv,inv?pv/inv*100:0)}</button></li>`}).join(''):'<li class="note" style="text-align:left;padding:14px 4px">Aucune ligne pour l’instant. Ajoute ton premier placement.</li>';
+  const items=ls.map((l,i)=>({name:l.name,v:l.qty*l.price,c:PAL[i%PAL.length],inv:l.qty*l.pru,pv:l.qty*(l.price-l.pru)}));
+  if(acc.cash>0)items.push({name:'Espèces',v:acc.cash,c:'#c9cdea'});
+  $('#allocw').innerHTML=donut('acc',items,{label:'Valeur du compte',value:eur(t.value),sub:t.inv?`${t.pv>=0?'+':''}${eur(t.pv)}<br>${pct(t.pc)}`:'',cls:t.pv>=0?'up':'down'},'Répartition');
+  $('#allocw').querySelector('.dn')?.style.setProperty('--c',a.c);
+  $('#lines').innerHTML=ls.length?ls.map((l,i)=>{const v=l.qty*l.price,inv=l.qty*l.pru,pv=v-inv;return `<li><button data-line="${esc(l.id)}"><span class="badge" style="background:${PAL[i%PAL.length]}">${esc(initials(l.name))}</span><span class="nm">${esc(l.name)}</span><span class="vl">${eur(v)}</span><span class="sub">${fmtIn(l.qty)} × ${eur(l.price)} · PRU ${eur(l.pru)}</span>${pvHTML(pv,inv?pv/inv*100:0)}</button></li>`}).join(''):'<li class="note" style="text-align:left;padding:14px 4px">Aucune ligne pour l’instant. Ajoute ton premier placement.</li>';
 }
 function rLine(){
   const acc=B()[V.acc],isCash=V.line==='cash',l=acc.lines.find(x=>x.id===V.line);
@@ -398,6 +442,7 @@ document.addEventListener('click',e=>{
   const t=e.target;
   const a=t.closest('[data-app]');if(a){const x=APPS.find(z=>z.id===a.dataset.app);if(x.ready)go({view:x.id==='livre'?'books':'bourse'});else toast(`${x.name} arrive bientôt.`);return}
   if(t.closest('[data-newbook]')){go({view:'edit',kind:'book',book:null});return}
+  const sg=t.closest('[data-seg]');if(sg){selSeg(sg.closest('[data-dn]'),+sg.dataset.seg);return}
   const ak=t.closest('[data-acc]');if(ak){go({view:'compte',acc:ak.dataset.acc});return}
   const ln=t.closest('[data-line]');if(ln){go({view:'line',acc:V.acc,line:ln.dataset.line});return}
   if(t.closest('[data-cash]')){go({view:'line',acc:V.acc,line:'cash'});return}
